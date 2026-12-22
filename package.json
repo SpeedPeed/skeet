@@ -1,0 +1,10 @@
+{
+  "name": "skeet",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js && node tools/stamp.mjs --check",
+    "stamp": "node tools/stamp.mjs",
+    "data": "node tools/build-data.mjs"
+  }
+}

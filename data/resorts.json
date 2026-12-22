@@ -1,0 +1,697 @@
+[
+ {
+  "id": "silvretta-montafon",
+  "name": "Silvretta Montafon",
+  "area": "Montafon",
+  "pass": "LM",
+  "url": "https://www.silvretta-montafon.at/",
+  "base": 691,
+  "top": 2424,
+  "at": [
+   9.98269,
+   47.06007
+  ],
+  "lifts": 37,
+  "box": [
+   9.9235,
+   46.97308,
+   10.02491,
+   47.09513
+  ]
+ },
+ {
+  "id": "golm",
+  "name": "Golm",
+  "area": "Montafon",
+  "pass": "LM",
+  "url": "https://www.golm.at/",
+  "base": 650,
+  "top": 2100,
+  "at": [
+   9.83456,
+   47.06093
+  ],
+  "lifts": 9,
+  "box": [
+   9.83412,
+   47.06093,
+   9.87194,
+   47.08947
+  ]
+ },
+ {
+  "id": "gargellen",
+  "name": "Gargellen",
+  "area": "Montafon",
+  "pass": "LM",
+  "url": "https://www.montafon.at/bergbahnen-gargellen/de",
+  "base": 1429,
+  "top": 2272,
+  "at": [
+   9.88931,
+   46.95587
+  ],
+  "lifts": 8,
+  "box": [
+   9.88931,
+   46.95537,
+   9.92134,
+   46.97082
+  ]
+ },
+ {
+  "id": "kristberg",
+  "name": "Kristberg",
+  "area": "Montafon",
+  "pass": "LM",
+  "url": "https://www.kristberg.at/",
+  "base": 880,
+  "top": 1588,
+  "at": [
+   9.99349,
+   47.10821
+  ],
+  "lifts": 3,
+  "box": [
+   9.9806,
+   47.09451,
+   9.99349,
+   47.10952
+  ]
+ },
+ {
+  "id": "bielerhoehe",
+  "name": "Silvretta-Bielerhöhe",
+  "area": "Montafon",
+  "pass": "LM",
+  "url": "https://www.silvretta-bielerhoehe.at/de",
+  "base": 1031,
+  "top": 2097,
+  "at": [
+   10.13264,
+   46.96314
+  ],
+  "lifts": 4,
+  "opens": "2026-12-25",
+  "box": [
+   10.05407,
+   46.91755,
+   10.13264,
+   46.97848
+  ]
+ },
+ {
+  "id": "brandnertal",
+  "name": "Brandnertal",
+  "area": "Brandnertal",
+  "pass": "LM",
+  "url": "https://www.brandnertal.at/",
+  "base": 887,
+  "top": 1970,
+  "at": [
+   9.69413,
+   47.10932
+  ],
+  "lifts": 12,
+  "box": [
+   9.69413,
+   47.09514,
+   9.77487,
+   47.14613
+  ]
+ },
+ {
+  "id": "bazora",
+  "name": "Bazora",
+  "area": "Walgau",
+  "pass": "LM",
+  "url": "https://www.gurtis.info/lifte",
+  "base": 1056,
+  "top": 1395,
+  "at": [
+   9.62481,
+   47.1884
+  ],
+  "lifts": 1,
+  "varies": true,
+  "box": [
+   9.62075,
+   47.1884,
+   9.62481,
+   47.19541
+  ]
+ },
+ {
+  "id": "gurtis",
+  "name": "Gurtis",
+  "area": "Walgau",
+  "pass": "LM",
+  "url": "https://www.gurtis.info/lifte",
+  "base": 919,
+  "top": 1177,
+  "at": [
+   9.6266,
+   47.19266
+  ],
+  "lifts": 2,
+  "varies": true,
+  "box": [
+   9.6266,
+   47.19247,
+   9.64098,
+   47.19642
+  ]
+ },
+ {
+  "id": "damuels-mellau",
+  "name": "Damüls-Mellau",
+  "area": "Bregenzerwald",
+  "pass": "L",
+  "url": "https://www.damuels-mellau.at/",
+  "base": 1367,
+  "top": 2021,
+  "at": [
+   9.85543,
+   47.30508
+  ],
+  "lifts": 23,
+  "box": [
+   9.85543,
+   47.2718,
+   9.90689,
+   47.33097
+  ]
+ },
+ {
+  "id": "faschina",
+  "name": "Faschina",
+  "area": "Großes Walsertal",
+  "pass": "L",
+  "url": "https://www.seilbahnen-faschina.at/",
+  "base": 1450,
+  "top": 1943,
+  "at": [
+   9.8792,
+   47.26912
+  ],
+  "lifts": 6,
+  "box": [
+   9.8792,
+   47.26795,
+   9.90832,
+   47.27423
+  ]
+ },
+ {
+  "id": "bezau",
+  "name": "Bezau-Baumgarten",
+  "area": "Bregenzerwald",
+  "pass": "L",
+  "url": "https://www.seilbahn-bezau.at/",
+  "base": 710,
+  "top": 1635,
+  "at": [
+   9.93721,
+   47.39918
+  ],
+  "lifts": 2,
+  "opens": "2026-12-25",
+  "box": [
+   9.92064,
+   47.36883,
+   9.95091,
+   47.39918
+  ]
+ },
+ {
+  "id": "schetteregg",
+  "name": "Egg-Schetteregg",
+  "area": "Bregenzerwald",
+  "pass": "L",
+  "url": "https://www.schetteregg.at/",
+  "base": 1065,
+  "top": 1345,
+  "at": [
+   9.97226,
+   47.40801
+  ],
+  "lifts": 6,
+  "opens": "2026-12-24",
+  "box": [
+   9.97226,
+   47.40801,
+   9.98593,
+   47.41855
+  ]
+ },
+ {
+  "id": "boedele",
+  "name": "Bödele",
+  "area": "Bregenzerwald",
+  "pass": "L",
+  "url": "https://www.boedele.info/",
+  "base": 815,
+  "top": 1459,
+  "at": [
+   9.81319,
+   47.40315
+  ],
+  "lifts": 12,
+  "varies": true,
+  "box": [
+   9.80688,
+   47.40111,
+   9.84292,
+   47.42061
+  ]
+ },
+ {
+  "id": "hochhaederich",
+  "name": "Hochhäderich",
+  "area": "Bregenzerwald",
+  "pass": "L",
+  "url": "https://www.alpenarena.com/de",
+  "base": 1216,
+  "top": 1496,
+  "at": [
+   9.99471,
+   47.48062
+  ],
+  "lifts": 7,
+  "varies": true,
+  "box": [
+   9.98093,
+   47.48062,
+   9.99477,
+   47.48916
+  ]
+ },
+ {
+  "id": "hochlitten",
+  "name": "Hochlitten",
+  "area": "Bregenzerwald",
+  "pass": "L",
+  "url": "https://www.skilifte-hochlitten.com/",
+  "base": 969,
+  "top": 1151,
+  "at": [
+   9.99009,
+   47.50502
+  ],
+  "lifts": 4,
+  "varies": true,
+  "box": [
+   9.98113,
+   47.50502,
+   9.99009,
+   47.51013
+  ]
+ },
+ {
+  "id": "kraehenberg",
+  "name": "Krähenberg",
+  "area": "Bregenzerwald",
+  "pass": "L",
+  "url": "https://www.kraehenberg.at/",
+  "base": 842,
+  "top": 1037,
+  "at": [
+   10.04951,
+   47.41089
+  ],
+  "lifts": 2,
+  "varies": true,
+  "box": [
+   10.04084,
+   47.41089,
+   10.04951,
+   47.4178
+  ]
+ },
+ {
+  "id": "hagenberg",
+  "name": "Hagenberg Sulzberg-Thal",
+  "area": "Bregenzerwald",
+  "pass": "L",
+  "url": "https://www.kraehenberg.at/",
+  "base": 611,
+  "top": 884,
+  "at": [
+   9.89639,
+   47.53037
+  ],
+  "lifts": 1,
+  "varies": true,
+  "box": [
+   9.88351,
+   47.53037,
+   9.89639,
+   47.53627
+  ]
+ },
+ {
+  "id": "buch",
+  "name": "Schneiderkopf Buch",
+  "area": "Bregenzerwald",
+  "pass": "L",
+  "url": "https://www.vorarlberg.travel/",
+  "base": 702,
+  "top": 770,
+  "at": [
+   9.81574,
+   47.47891
+  ],
+  "lifts": 3,
+  "varies": true,
+  "box": [
+   9.81387,
+   47.47891,
+   9.81649,
+   47.48111
+  ]
+ },
+ {
+  "id": "sonntag-stein",
+  "name": "Sonntag-Stein",
+  "area": "Großes Walsertal",
+  "pass": "L",
+  "url": "https://www.vorarlberg-alpenregion.at/",
+  "base": 894,
+  "top": 1752,
+  "at": [
+   9.93348,
+   47.22234
+  ],
+  "lifts": 3,
+  "box": [
+   9.90544,
+   47.22234,
+   9.93348,
+   47.23961
+  ]
+ },
+ {
+  "id": "raggal",
+  "name": "Raggal",
+  "area": "Großes Walsertal",
+  "pass": "L",
+  "url": "http://www.skilifte-raggal.com/",
+  "base": 965,
+  "top": 1253,
+  "at": [
+   9.82626,
+   47.20292
+  ],
+  "lifts": 3,
+  "varies": true,
+  "box": [
+   9.82626,
+   47.20292,
+   9.84401,
+   47.20926
+  ]
+ },
+ {
+  "id": "laterns",
+  "name": "Laterns-Gapfohl",
+  "area": "Laternsertal",
+  "pass": "L",
+  "url": "https://www.laterns.net/winter",
+  "base": 1152,
+  "top": 1770,
+  "at": [
+   9.76165,
+   47.28114
+  ],
+  "lifts": 6,
+  "box": [
+   9.74271,
+   47.26105,
+   9.77447,
+   47.28114
+  ]
+ },
+ {
+  "id": "groellerkopf",
+  "name": "Gröllerkopf Übersaxen",
+  "area": "Rheintal",
+  "pass": "L",
+  "url": "https://www.uebersaxen.at/",
+  "base": 1012,
+  "top": 1189,
+  "at": [
+   9.69137,
+   47.25338
+  ],
+  "lifts": 2,
+  "varies": true,
+  "box": [
+   9.68226,
+   47.25338,
+   9.69137,
+   47.25826
+  ]
+ },
+ {
+  "id": "heumoeser",
+  "name": "Heumöser Ebnit",
+  "area": "Rheintal",
+  "pass": "L",
+  "url": "https://www.heumoeserlift.at/",
+  "base": 1040,
+  "top": 1223,
+  "at": [
+   9.73348,
+   47.34509
+  ],
+  "lifts": 2,
+  "varies": true,
+  "box": [
+   9.73348,
+   47.34415,
+   9.74466,
+   47.34509
+  ]
+ },
+ {
+  "id": "furx",
+  "name": "Furx",
+  "area": "Rheintal",
+  "pass": "L",
+  "url": "https://www.vorarlberg.travel/",
+  "base": 1140,
+  "top": 1154,
+  "at": [
+   9.69048,
+   47.27494
+  ],
+  "lifts": 2,
+  "varies": true,
+  "box": [
+   9.68926,
+   47.27494,
+   9.69048,
+   47.27569
+  ]
+ },
+ {
+  "id": "sonnenkopf",
+  "name": "Sonnenkopf",
+  "area": "Klostertal",
+  "pass": "L",
+  "url": "https://www.sonnenkopf.com/de/",
+  "base": 998,
+  "top": 2294,
+  "at": [
+   10.08064,
+   47.1014
+  ],
+  "lifts": 11,
+  "box": [
+   10.04106,
+   47.1014,
+   10.08064,
+   47.12854
+  ]
+ },
+ {
+  "id": "nebelhorn",
+  "name": "Nebelhorn",
+  "area": "Oberstdorf",
+  "pass": "L",
+  "url": "https://www.ok-bergbahnen.com/",
+  "base": 824,
+  "top": 2170,
+  "at": [
+   10.3426,
+   47.42179
+  ],
+  "lifts": 7,
+  "box": [
+   10.28576,
+   47.40479,
+   10.34846,
+   47.42179
+  ]
+ },
+ {
+  "id": "fellhorn-kanzelwand",
+  "name": "Fellhorn/Kanzelwand",
+  "area": "Kleinwalsertal",
+  "pass": "L",
+  "url": "https://www.ok-bergbahnen.com/",
+  "base": 918,
+  "top": 1970,
+  "at": [
+   10.21603,
+   47.34816
+  ],
+  "lifts": 15,
+  "box": [
+   10.16208,
+   47.33394,
+   10.26293,
+   47.35802
+  ]
+ },
+ {
+  "id": "soellereck",
+  "name": "Söllereck",
+  "area": "Oberstdorf",
+  "pass": "L",
+  "url": "https://www.ok-bergbahnen.com/",
+  "base": 947,
+  "top": 1444,
+  "at": [
+   10.24117,
+   47.37856
+  ],
+  "lifts": 11,
+  "box": [
+   10.23806,
+   47.37856,
+   10.2525,
+   47.40274
+  ]
+ },
+ {
+  "id": "heuberg",
+  "name": "Heuberg",
+  "area": "Kleinwalsertal",
+  "pass": "L",
+  "url": "https://www.ok-bergbahnen.com/",
+  "base": 1126,
+  "top": 1483,
+  "at": [
+   10.1514,
+   47.3399
+  ],
+  "lifts": 4,
+  "box": [
+   10.1514,
+   47.33861,
+   10.16637,
+   47.34473
+  ]
+ },
+ {
+  "id": "walmendingerhorn",
+  "name": "Walmendingerhorn",
+  "area": "Kleinwalsertal",
+  "pass": "L",
+  "url": "https://www.ok-bergbahnen.com/",
+  "base": 1154,
+  "top": 1937,
+  "at": [
+   10.12859,
+   47.3257
+  ],
+  "lifts": 8,
+  "box": [
+   10.1178,
+   47.3179,
+   10.15587,
+   47.32911
+  ]
+ },
+ {
+  "id": "ifen",
+  "name": "Ifen",
+  "area": "Kleinwalsertal",
+  "pass": "L",
+  "url": "https://www.ok-bergbahnen.com/",
+  "base": 1275,
+  "top": 2022,
+  "at": [
+   10.10576,
+   47.35645
+  ],
+  "lifts": 3,
+  "box": [
+   10.10576,
+   47.34276,
+   10.13698,
+   47.35645
+  ]
+ },
+ {
+  "id": "balderschwang",
+  "name": "Balderschwang",
+  "area": "Allgäu",
+  "pass": "L",
+  "url": "https://www.skigebiet-balderschwang.de/",
+  "base": 1009,
+  "top": 1480,
+  "at": [
+   10.11037,
+   47.44206
+  ],
+  "lifts": 11,
+  "box": [
+   10.09185,
+   47.44206,
+   10.14464,
+   47.4655
+  ]
+ },
+ {
+  "id": "lech-zuers",
+  "name": "Lech Zürs",
+  "area": "Arlberg",
+  "pass": "",
+  "url": "https://www.lechzuers.com/",
+  "base": 1430,
+  "top": 2443,
+  "at": [
+   10.12125,
+   47.17673
+  ],
+  "lifts": 35,
+  "box": [
+   10.10121,
+   47.15368,
+   10.18494,
+   47.22991
+  ]
+ },
+ {
+  "id": "warth-schroecken",
+  "name": "Warth-Schröcken",
+  "area": "Bregenzerwald",
+  "pass": "",
+  "url": "https://www.warth-schroecken.at/",
+  "base": 1483,
+  "top": 2050,
+  "at": [
+   10.14304,
+   47.25358
+  ],
+  "lifts": 13,
+  "box": [
+   10.12884,
+   47.25358,
+   10.18233,
+   47.26754
+  ]
+ }
+]
