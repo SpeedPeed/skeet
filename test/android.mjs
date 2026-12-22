@@ -10,12 +10,14 @@ const servers = ['tools/serve.mjs', 'tools/fake-db.mjs'].map(f => spawn('node', 
 /* Verbindung zur Seite in der App */
 let ws, id = 0; const open_ = new Map();
 async function attach() {
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 25; i++) {
     try {
       const pid = sh('pidof', PKG).trim(); adb('forward', 'tcp:9222', `localabstract:webview_devtools_remote_${pid}`);
       const page = (await (await fetch('http://localhost:9222/json')).json()).find(t => t.type === 'page' && t.url.includes('5177'));
       ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
-      ws.onmessage = e => { const m = JSON.parse(e.data); open_.get(m.id)?.(m); }; return;
+      ws.onmessage = e => { const m = JSON.parse(e.data); open_.get(m.id)?.(m); };
+      // Nach einem Absturz steht die alte Seite kurz noch in der Liste und antwortet nicht.
+      if (await Promise.race([cmd('Runtime.evaluate', { expression: '1' }).then(() => true, () => false), wait(8000)])) return; ws.close(); throw 0;
     } catch { await wait(1000); }
   }
   throw new Error('Die Seite in der App ist nicht erreichbar');
