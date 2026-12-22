@@ -28,7 +28,7 @@ const style = {
     shade: { type: 'raster-dem', tiles: [DEM], encoding: 'terrarium', tileSize: 256, maxzoom: 13 },
     slope: terra('slope', 10), danger: terra('danger', 10), best: terra('best', 9),
     ski: { type: 'geojson', data: 'data/ski.geojson' }, regions: { type: 'geojson', data: 'data/regions.geojson', promoteId: 'id' },
-    resorts: { type: 'geojson', data: EMPTY }, stations: { type: 'geojson', data: EMPTY }, track: { type: 'geojson', data: EMPTY }, me: { type: 'geojson', data: EMPTY }, route: { type: 'geojson', data: EMPTY }, pins: { type: 'geojson', data: EMPTY },
+    resorts: { type: 'geojson', data: EMPTY }, stations: { type: 'geojson', data: EMPTY }, track: { type: 'geojson', data: EMPTY }, me: { type: 'geojson', data: EMPTY }, route: { type: 'geojson', data: EMPTY }, pins: { type: 'geojson', data: EMPTY }, friends: { type: 'geojson', data: EMPTY },
   },
   layers: [
     { id: 'bg', type: 'background', paint: { 'background-color': '#f7f9fc' } },
@@ -68,6 +68,9 @@ const style = {
     { id: 'resort-dot', type: 'circle', source: 'resorts', maxzoom: 12.5, paint: { 'circle-radius': 7, 'circle-color': '#14213a', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } },
     { id: 'resort', type: 'symbol', source: 'resorts', maxzoom: 12.5, layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-offset': [0, 0.9], 'text-anchor': 'top', 'symbol-sort-key': ['-', 0, ['get', 'lifts']] }, paint: { 'text-color': '#14213a', 'text-halo-color': '#fff', 'text-halo-width': 2 } },
     { id: 'pin', type: 'circle', source: 'pins', paint: { 'circle-radius': ['case', ['get', 'big'], 9, 5], 'circle-color': '#fff', 'circle-stroke-color': '#14213a', 'circle-stroke-width': ['case', ['get', 'big'], 5, 2.5] } },
+    { id: 'friend', type: 'circle', source: 'friends', paint: { 'circle-radius': 15, 'circle-color': ['case', ['get', 'old'], '#64748f', ['get', 'c']], 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } },
+    { id: 'friend-name', type: 'symbol', source: 'friends', layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-offset': [0, 1.5], 'text-anchor': 'top', 'text-allow-overlap': true }, paint: { 'text-color': '#14213a', 'text-halo-color': '#fff', 'text-halo-width': 2 } },
+    { id: 'friend-key', type: 'symbol', source: 'friends', layout: { 'text-field': ['get', 'k'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': '#fff' } },
     { id: 'me-ring', type: 'circle', source: 'me', paint: { 'circle-radius': 16, 'circle-color': '#d6127c', 'circle-opacity': 0.2 } },
     { id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 7, 'circle-color': '#d6127c', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } },
   ],
@@ -90,7 +93,7 @@ export function initMap(resorts, onPick) {
     map.getSource('resorts').setData({ type: 'FeatureCollection', features: resorts.map(r => ({ type: 'Feature', geometry: { type: 'Point', coordinates: r.at }, properties: { id: r.id, name: r.name, lifts: r.lifts } })) });
   });
   map.on('click', e => {
-    const b = 9, has = ['resort-dot', 'resort', 'station', 'hut', 'lift', 'tour', 'piste', 'piste-free', 'region-fill'].filter(l => map.getLayer(l));
+    const b = 9, has = ['friend', 'resort-dot', 'resort', 'station', 'hut', 'lift', 'tour', 'piste', 'piste-free', 'region-fill'].filter(l => map.getLayer(l));
     const f = map.queryRenderedFeatures([[e.point.x - b, e.point.y - b], [e.point.x + b, e.point.y + b]], { layers: has });
     // Regionen nur direkt unter dem Finger werten
     const hit = f.find(q => q.layer.id !== 'region-fill') || map.queryRenderedFeatures(e.point, { layers: ['region-fill'] })[0];
@@ -142,6 +145,7 @@ export async function showRoute(p) {
   map.getSource('route').setData({ type: 'FeatureCollection', features: f });
 }
 export async function showPins(list, big = false) { await ready; map.getSource('pins').setData({ type: 'FeatureCollection', features: list.map(q => ({ type: 'Feature', properties: { big }, geometry: { type: 'Point', coordinates: q.slice(0, 2) } })) }); }
+export async function showFriends(list) { await ready; map.getSource('friends').setData({ type: 'FeatureCollection', features: list.map(({ at, ...properties }) => ({ type: 'Feature', properties, geometry: { type: 'Point', coordinates: at } })) }); }
 let stamp = 0;
 /** Rechnet die Ebene neu, wenn sich Bericht oder Schneedaten geändert haben. */
 export async function refresh(mode) { await ready; map.getSource(mode).setTiles([`terra://${mode}/{z}/{x}/{y}?${++stamp}`]); }
@@ -154,7 +158,7 @@ export async function paintSun(ms) {
 export async function frame([w, s, e, n], cover = 0, flat = false) {
   await ready;
   // Ausschnitt flach berechnen: mit Neigung zoomt MapLibre viel zu weit heraus.
-  const cam = map.cameraForBounds([[w, s], [e, n]], { padding: { top: 60, left: 30, right: 30, bottom: 30 + innerHeight * cover }, maxZoom: 15, pitch: 0, bearing: 0 });
+  const cam = map.cameraForBounds([[w, s], [e, n]], { padding: { top: 60, left: innerWidth < 760 ? 30 : 450, right: 30, bottom: 30 + innerHeight * cover }, maxZoom: 15, pitch: 0, bearing: 0 });
   map.easeTo({ ...cam, bearing: 0, pitch: map.getTerrain() && !flat ? 45 : 0, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 900 });
 }
 

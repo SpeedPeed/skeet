@@ -4,9 +4,10 @@ import { rate, dayValues } from './snow.js';
 import { analyse, toGpx, fromGpx, metres } from './track.js';
 import { rec, start, resume, halt, onRec } from './rec.js';
 import * as S from './store.js';
-import { $, view, dlg, esc, num, date, clock, dur, icon, closeLink, GRIP, localDay, toast, dayName, seg, offlineNote, failNote, openDlg, dHead, DIFF, cover, bounds, give, shareText, ui } from './ui.js';
+import { $, view, dlg, esc, num, date, clock, dur, icon, closeLink, GRIP, localDay, toast, dayName, seg, offlineNote, failNote, openDlg, dHead, DIFF, cover, bounds, give, shareText, ui, seasonStart } from './ui.js';
 import { prepareBest, bestPistes, loadReport } from './slopes.js';
 import * as T from './touren.js';
+import * as G from './group.js';
 import { pointView, fly, land, records, seasonImage, extraActs } from './extras.js';
 
 
@@ -132,7 +133,7 @@ async function avCard() {
 const nums = (s, tour) => `<dl class="nums"><div><dt>Höchsttempo</dt><dd>${num(s.max * 3.6)}<small>km/h</small></dd></div><div><dt>Abfahrt</dt><dd>${num(s.down)}<small>hm</small></dd></div><div><dt>Strecke</dt><dd>${num(s.dist / 1000, 1)}<small>km</small></dd></div>${tour || s.climbed > 100 ? `<div><dt>Aufstieg</dt><dd>${num(s.climbed)}<small>hm</small></dd></div>` : `<div><dt>Abfahrten</dt><dd>${s.runs}</dd></div>`}</dl>`;
 async function daysView(alive) {
   const all = await S.days(); if (!alive()) return;
-  const now = new Date(), y = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1, from = +new Date(y, 8, 1), list = all.filter(d => d.id >= from);
+  const from = seasonStart(), y = new Date(from).getFullYear(), list = all.filter(d => d.id >= from);
   const imp = '<button class="btn" data-act="import">GPX importieren</button>';
   if (!all.length) { view.innerHTML = `<h1>Deine Skitage</h1><p style="margin-top:12px">Hier erscheint jeder Skitag als Bergkette, mit Tempo, Höhenmetern und allen Abfahrten.</p><p class="soft" style="margin-top:8px">Drück am Lift auf Start. Du kannst auch Spuren aus anderen Apps importieren.</p><div class="row">${imp}</div>${installHint()}`; return; }
   const sum = k => list.reduce((n, d) => n + d.stats[k], 0), best = list.reduce((m, d) => d.stats.max > (m?.stats.max || 0) ? d : m, null);
@@ -155,7 +156,7 @@ async function store(points, live, name) {
   const top = a.points.reduce((m, q, i) => (a.alt[i] ?? 0) > (a.alt[m] ?? 0) ? i : m, 0), at = [0, a.points[top][1], a.points[top][2]];
   const inBox = resorts.filter(r => at[1] > r.box[0] - .02 && at[1] < r.box[2] + .02 && at[2] > r.box[1] - .015 && at[2] < r.box[3] + .015).sort((x, y) => metres(at, [0, ...x.at]) - metres(at, [0, ...y.at]))[0];
   const tour = a.stats.climbed > a.stats.lifted, d = { id: a.points[0][0], name: name || (tour ? 'Skitour' : inBox?.name || 'Skitag'), stats: a.stats, profile: profile(a) };
-  await S.saveDay(d, points, live); return d;
+  await S.saveDay(d, points, live); G.publish(); return d;
 }
 async function shareImage() {
   const { day: d } = shown, cv = Object.assign(document.createElement('canvas'), { width: 1080, height: 1350 }), g = cv.getContext('2d');
@@ -207,10 +208,10 @@ setInterval(() => rec.on && drawLive(), 1000);
 setInterval(() => { if (T.activeTour() && !$('#l-v')) T.tick(analyse(rec.points)); }, 5000);
 
 function pocket() {
-  const el = $('#pocket'); el.hidden = false; let t, p = 0;
+  const el = $('#pocket'); el.hidden = false; G.sync(); let t, p = 0;
   el.innerHTML = '<p>Die Aufnahme läuft.</p><button>Halten zum Öffnen</button>';
   const b = el.querySelector('button'), stop = () => { clearInterval(t); t = null; p = 0; b.style.setProperty('--p', '0%'); };
-  const go = e => { e.preventDefault(); if (t) return; t = setInterval(() => { p += 5; b.style.setProperty('--p', p + '%'); if (p >= 75) { stop(); el.hidden = true; document.exitFullscreen?.().catch(() => {}); drawLive(true); } }, 80); };
+  const go = e => { e.preventDefault(); if (t) return; t = setInterval(() => { p += 5; b.style.setProperty('--p', p + '%'); if (p >= 75) { stop(); el.hidden = true; G.sync(); document.exitFullscreen?.().catch(() => {}); drawLive(true); } }, 80); };
   b.onpointerdown = go; b.onpointerup = b.onpointerleave = b.onpointercancel = stop;
   b.onkeydown = e => (e.key === 'Enter' || e.key === ' ') && go(e); b.onkeyup = stop; b.oncontextmenu = e => e.preventDefault(); b.focus();
   document.documentElement.requestFullscreen?.().catch(() => {});
@@ -287,6 +288,7 @@ function pick(f, at) {
   if (v === 'planen') return T.planTap(here);
   if (v === 'lawine' ? !f : !f || f.layer.id === 'region-fill') { if (['karte', 'punkt'].includes(v)) location.hash = `#punkt/${here.map(x => x.toFixed(5)).join(',')}`; return; }
   const p = f.properties, id = f.layer.id;
+  if (id === 'friend') return G.friend(p.id);
   if (id === 'region-fill') { ui.region = p.id; S.pref('region', p.id); return route(); }
   if (location.hash === '#lawine' && !['tour', 'hut'].includes(id)) return;
   if (id.startsWith('resort')) return void (location.hash = '#gebiet/' + p.id);
@@ -302,21 +304,21 @@ function pick(f, at) {
 let turn = 0;
 function route() {
   const [v, id, ...rest] = (location.hash.slice(1) || 'karte').split('/'), me = ++turn, alive = () => me === turn, same = view.dataset.v === v + id;
-  const mode = { karte: 'peek', gebiet: 'half', lawine: 'half', tag: 'half', live: 'live', tour: 'half', route: 'half', planen: 'peek', punkt: 'peek' }[v] || '', tall = same && view.classList.contains('tall');
+  const mode = { karte: 'peek', gebiet: 'half', lawine: 'half', tag: 'half', live: 'live', tour: 'half', route: 'half', planen: 'peek', punkt: 'peek', gruppe: 'half' }[v] || '', tall = same && view.classList.contains('tall');
   view.className = mode + (tall ? ' tall' : ''); view.dataset.v = v + id; if (!same) view.scrollTop = 0;
-  $('#tools').hidden = innerWidth < 760 && !['karte', 'gebiet', 'lawine', 'tour', 'route', 'planen', 'punkt'].includes(v);
-  document.querySelectorAll('nav a').forEach(a => a.toggleAttribute('aria-current', { karte: '#karte', schnee: '#schnee', gebiet: '#schnee', lawine: '#touren', touren: '#touren', tour: '#touren', route: '#touren', planen: '#touren', punkt: '#karte', tage: '#tage', tag: '#tage' }[v] === a.hash));
+  $('#tools').hidden = innerWidth < 760 && !['karte', 'gebiet', 'lawine', 'tour', 'route', 'planen', 'punkt', 'gruppe'].includes(v);
+  document.querySelectorAll('nav a').forEach(a => a.toggleAttribute('aria-current', { karte: '#karte', schnee: '#schnee', gebiet: '#schnee', lawine: '#touren', touren: '#touren', tour: '#touren', route: '#touren', planen: '#touren', punkt: '#karte', gruppe: '#karte', tage: '#tage', tag: '#tage' }[v] === a.hash));
   land();
   if (!['tour', 'route', 'planen'].includes(v)) M.showRoute(v === 'karte' ? T.activeTour()?.p : null); else if (v === 'planen') M.showRoute(T.planRoute());
   if (!['tour', 'route', 'planen', 'punkt'].includes(v)) M.showPins([]);
   if (v !== 'tag') M.showTrack(rec.on && v === 'karte' ? analyse(rec.points) : null);
   if (!same && v === 'lawine') M.frame([9.53, 46.84, 10.24, 47.6], cover(), true);
-  applyLayers();
-  return { karte: () => peek(alive), schnee: () => snowView(alive), gebiet: () => resortView(id, alive), lawine: () => avView(alive), touren: () => T.toursView(alive, avCard), tour: () => T.tourView(id, alive), route: () => T.sharedView(id, rest[0], alive), planen: () => T.planView(), punkt: () => pointView([id, ...rest], alive), tage: () => daysView(alive), tag: () => dayView(id, alive), live: liveView }[v]?.() ?? undefined;
+  applyLayers(); G.draw(); G.sync();
+  return { karte: () => peek(alive), schnee: () => snowView(alive), gebiet: () => resortView(id, alive), lawine: () => avView(alive), touren: () => T.toursView(alive, avCard), tour: () => T.tourView(id, alive), route: () => T.sharedView(id, rest[0], alive), planen: () => T.planView(), punkt: () => pointView([id, ...rest], alive), gruppe: () => G.groupView(id, rest[0]), tage: () => daysView(alive), tag: () => dayView(id, alive), live: liveView }[v]?.() ?? undefined;
 }
 const begin = () => { if (!navigator.geolocation) return toast('Dieser Browser hat kein GPS.'); start(); location.hash = '#live'; route(); };
 const acts = {
-  ...T.tourActs, ...extraActs, starttour: () => T.tourActs.starttour(begin),
+  ...T.tourActs, ...extraActs, ...G.groupActs, starttour: () => T.tourActs.starttour(begin),
   go: () => { if (!rec.on) { if (!navigator.geolocation) return toast('Dieser Browser hat kein GPS.'); start(); } location.hash = '#live'; if (rec.on) route(); },
   layers: layersDlg, close: () => dlg.close(), me: () => locate().then(() => M.map.flyTo({ center: ui.me, zoom: 14 })).catch(() => {}), sos,
   '3d': () => { ui.is3d = !ui.is3d; $('#b3d').setAttribute('aria-pressed', ui.is3d); M.set3d(ui.is3d); },
@@ -326,20 +328,20 @@ const acts = {
   pace: v => { S.pref('pace', +v); route(); },
   flyday: () => { const a = shown; fly(a.points.map(p => [p[1], p[2]]), i => `${clock(a.points[i][0])} Uhr, ${num(a.v[i] * 3.6)} km/h${a.alt[i] != null ? `, ${num(a.alt[i])} m` : ''}`); },
   flytour: () => { const t = T.current; fly(t.p, i => `${num(t.p[i][2])} m${t.p[i][3] >= 30 ? `, Hang bis ${t.p[i][3]}°` : ''}`); },
-  season: async () => { const all = await S.days(), n = new Date(), y = n.getMonth() >= 8 ? n.getFullYear() : n.getFullYear() - 1; seasonImage(all.filter(d => d.id >= +new Date(y, 8, 1)), `Saison ${y}/${String(y + 1).slice(2)}`); },
+  season: async () => { const from = seasonStart(), y = new Date(from).getFullYear(); seasonImage((await S.days()).filter(d => d.id >= from), `Saison ${y}/${String(y + 1).slice(2)}`); },
   over: v => { if (inTour()) ui.tourOver = v; else ui.layers.over = v; if (dlg.querySelector('[data-layer]')) layersDlg(); else dlg.close(); applyLayers(); },
   day: v => { ui.day = +v; snowView(((t) => () => t === turn)(++turn)); }, pass: v => { ui.pass = v; S.pref('pass', v); snowView(((t) => () => t === turn)(++turn)); },
   avday: v => { ui.avDay = +v; route(); }, retry: () => route(), grip: () => view.classList.toggle('tall'),
   pocket, stop: () => openDlg(`<h2>Skitag beenden?</h2><p>Skeet speichert die Aufnahme unter „Tage“.</p><div class="row"><button class="btn main" data-act="finish">Speichern</button><button class="btn" data-act="close">Weiter aufnehmen</button></div>`),
   finish: async () => {
     dlg.close(); await halt();
-    try { const d = await store(rec.points, true, T.endTour()); location.replace(d ? '#tag/' + d.id : '#karte'); if (!d) toast('Zu wenige GPS-Punkte. Es gibt nichts zu speichern.'); drawLive(); }
+    try { const d = await store(rec.points, true, T.endTour()); location.replace(d ? '#tag/' + d.id : '#karte'); if (!d) { G.publish(); toast('Zu wenige GPS-Punkte. Es gibt nichts zu speichern.'); } drawLive(); }
     catch { S.pref('rec', true); give(new File([toGpx('Skeet', rec.points)], 'skeet-sicherung.gpx', { type: 'application/gpx+xml' })); toast('Speichern ging nicht. Sichere die GPX-Datei.'); }
   },
   run: v => { const s = shown.segments[v]; M.frame(bounds(shown.points.slice(s.a, s.b + 1)), cover()); view.classList.remove('tall'); view.scrollTop = 0; },
   share: shareImage, export: () => give(new File([toGpx(shown.day.name, shown.points)], `skeet-${new Date(shown.day.id).toISOString().slice(0, 10)}.gpx`, { type: 'application/gpx+xml' })),
   delete: v => openDlg(`<h2>Skitag löschen?</h2><p>Die Aufnahme ist danach endgültig weg.</p><div class="row"><button class="btn main" data-act="really" data-v="${v}">Löschen</button><button class="btn" data-act="close">Behalten</button></div>`),
-  really: async v => { await S.removeDay(+v); dlg.close(); location.hash = '#tage'; toast('Skitag gelöscht'); },
+  really: async v => { await S.removeDay(+v); G.publish(); dlg.close(); location.hash = '#tage'; toast('Skitag gelöscht'); },
   import: () => $('#gpx').click(),
   offline: async (v, b) => {
     if (!navigator.serviceWorker?.controller) return toast('Lade Skeet einmal neu und versuche es noch einmal.');
@@ -370,7 +372,7 @@ addEventListener('hashchange', () => { if (dlg.open) dlg.close(); route(); });
 let left = 0;
 document.addEventListener('visibilitychange', () => { if (document.hidden) left = Date.now(); else if (Date.now() - left > 9e5 && !rec.on) { forecastJob = null; route(); } });
 
-M.initMap(resorts, pick);
+M.initMap(resorts, pick); G.init();
 M.map.on('moveend', () => { if ($('#sun') && !$('#legend').hidden && !document.body.classList.contains('flying')) paintSun(); });
 if (await resume().catch(() => false)) location.hash = '#live';
 route(); drawLive();

@@ -5,7 +5,7 @@ Kostenlose Ski-App für Vorarlberg. Läuft im Browser auf iPhone und Android: ht
 **iPhone:** Link in Safari öffnen, auf Teilen tippen, „Zum Home-Bildschirm“ wählen.
 **Android:** Link in Chrome öffnen, im Menü „App installieren“ wählen.
 
-Aufnahmen bleiben auf dem Gerät. Das Handy darf während der Aufnahme nicht gesperrt werden. Dafür gibt es „In die Tasche“.
+Aufnahmen bleiben auf dem Gerät. Nur wer einer Gruppe beitritt, teilt Skiwerte und Standort mit ihr. Das Handy darf während der Aufnahme nicht gesperrt werden. Dafür gibt es „In die Tasche“.
 
 ## Touren und beste Hänge
 - **Lawine im Gelände:** färbt Hänge ab 30 Grad, die in Höhe und Richtung zum Bericht passen.
@@ -14,7 +14,17 @@ Aufnahmen bleiben auf dem Gerät. Das Handy darf während der Aufnahme nicht ges
 
 Das Geländemodell hat etwa 13 m Auflösung. Kleine Steilhänge fehlen. Keine Farbe heißt nicht sicher.
 
+## Gruppe
+Live-Standort und Rangliste über eine Firebase Realtime Database im kostenlosen Spark-Tarif. Alle Inhalte sind Ende-zu-Ende verschlüsselt. Der Schlüssel steht nur im Einladungslink. Wer den Link hat, gehört dazu: nicht öffentlich posten.
+
+Einrichten:
+1. https://console.firebase.google.com öffnen und ein Projekt anlegen. Google Analytics ausschalten. Im Tarif „Spark“ bleiben.
+2. Realtime Database öffnen, „Datenbank erstellen“, Standort Belgien (europe-west1), gesperrter Modus.
+3. Im Reiter „Regeln“ den Inhalt von `database.rules.json` einfügen und veröffentlichen.
+4. Die Adresse der Datenbank in `js/group.js` bei `DB` eintragen, ohne `/` am Ende. Danach `npm run stamp`.
+
 ## Entwicklung
+- `node tools/fake-db.mjs` ersetzt Firebase auf localhost, `node test/fake-crew.js <Schlüssel>` lässt 4 erfundene Kollegen fahren
 - `node tools/serve.mjs` startet http://localhost:5177 (mit `?nosw` ohne Offline-Speicher)
 - `npm test` prüft Auswertung, Bewertung und Versionsstempel
 - `npm run stamp` nach jeder Änderung, sonst laden Geräte die neue Version nicht

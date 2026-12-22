@@ -11,6 +11,8 @@ export const icon = n => `<svg><use href="#i-${n}"/></svg>`;
 export const closeLink = to => `<a class="x" href="${to}" aria-label="Schließen">${icon('close')}</a>`;
 export const GRIP = '<button class="grip" data-act="grip" aria-label="Blatt vergrößern oder verkleinern"></button>';
 export const localDay = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+/** 1. September der laufenden Saison */
+export const seasonStart = () => { const n = new Date(); return +new Date(n.getFullYear() - (n.getMonth() < 8), 8, 1); };
 let toastTimer;
 export const toast = t => { $('#toast').textContent = t; $('#toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').classList.remove('on'), 4500); };
 export const dayName = n => n === 0 ? 'Heute' : n === 1 ? 'Morgen' : date(Date.now() + n * 864e5, { weekday: 'long' });
