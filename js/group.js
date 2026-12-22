@@ -8,7 +8,7 @@ import { dist } from './terrain.js';
 import { $, view, dlg, esc, num, clock, date, GRIP, closeLink, seg, toast, openDlg, dHead, base, shareText, ui, cover, bounds, localDay, seasonStart } from './ui.js';
 
 // Adresse der Firebase Realtime Database. Leer = die Gruppe ist ausgeblendet.
-const DB = location.hostname === 'localhost' ? 'http://localhost:5178' : '';
+const DB = location.hostname === 'localhost' ? 'http://localhost:5178' : 'https://skeet-2f0a4-default-rtdb.europe-west1.firebasedatabase.app';
 export const ready = !!DB;
 
 let g = S.pref('group'), keys, raw = (g && S.pref('groupdata')) || {}, crew = [], es, heard = 0, offline = false, dirty = !!g, job = Promise.resolve(), span = 'today', metric = 'down', invite = null;
