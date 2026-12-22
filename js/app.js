@@ -329,4 +329,5 @@ M.initMap(resorts, pick);
 if (await resume().catch(() => false)) location.hash = '#live';
 route(); drawLive();
 S.pruneCache().catch(() => {});
+A.reports().catch(() => {}); // beim Start laden, damit der Bericht später ohne Netz da ist
 if ('serviceWorker' in navigator && !new URLSearchParams(location.search).has('nosw')) navigator.serviceWorker.register('sw.js');

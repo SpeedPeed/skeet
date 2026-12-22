@@ -1,4 +1,4 @@
-const VERSION = 'ac063fa2d7'; // setzt tools/stamp.mjs
+const VERSION = '09f2204fdf'; // setzt tools/stamp.mjs
 const SHELL = ['./', 'app.css', 'manifest.webmanifest', 'fonts/schibsted.woff2', 'icons/180.png', 'icons/192.png', 'icons/512.png', 'vendor/maplibre-gl.css', 'vendor/maplibre-gl.mjs', 'vendor/maplibre-gl-worker.mjs',
   'js/app.js', 'js/av.js', 'js/map.js', 'js/rec.js', 'js/snow.js', 'js/store.js', 'js/track.js', 'data/ski.geojson', 'data/resorts.json', 'data/regions.geojson'];
 const TILES = ['tiles.openfreemap.org', 's3.amazonaws.com'];
