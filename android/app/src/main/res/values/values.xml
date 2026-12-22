@@ -1,0 +1,11 @@
+<resources>
+    <color name="snow">#F7F9FC</color>
+    <color name="sky">#DEE9F3</color>
+    <style name="Skeet" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/snow</item>
+        <item name="android:statusBarColor">@color/snow</item>
+        <item name="android:navigationBarColor">@android:color/white</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" xmlns:tools="http://schemas.android.com/tools" tools:targetApi="27">true</item>
+    </style>
+</resources>

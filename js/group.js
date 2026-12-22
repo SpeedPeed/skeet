@@ -5,7 +5,7 @@ import * as C from './crew.js';
 import { rec } from './rec.js';
 import { analyse } from './track.js';
 import { dist } from './terrain.js';
-import { $, view, dlg, esc, num, clock, date, GRIP, closeLink, seg, toast, openDlg, dHead, base, shareText, ui, cover, bounds, localDay, seasonStart } from './ui.js';
+import { $, view, dlg, esc, num, clock, date, GRIP, closeLink, seg, toast, openDlg, dHead, base, shareText, ui, cover, bounds, localDay, seasonStart, app } from './ui.js';
 
 // Adresse der Firebase Realtime Database. Leer = die Gruppe ist ausgeblendet.
 const DB = location.hostname === 'localhost' ? 'http://localhost:5178' : 'https://skeet-2f0a4-default-rtdb.europe-west1.firebasedatabase.app';
@@ -115,8 +115,8 @@ export function groupView(key, name) {
   if (key && !invite) { toast('Dieser Einladungslink ist unvollständig.'); return location.replace('#gruppe'); }
   if (invite && invite.key === g?.key) return location.replace('#gruppe');
   if (invite) {
-    const safari = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;
-    view.innerHTML = `${top(esc(invite.name), '<p class="soft">Du bist eingeladen.</p>')}${safari ? '<div class="note"><b>Hast du Skeet auf dem Home-Bildschirm?</b><p>Dann kopiere den Link. Öffne Skeet dort, tippe auf der Karte auf das Gruppen-Symbol und füge ihn ein.</p><div class="row"><button class="btn" data-act="gcopy">Link kopieren</button></div></div>' : ''}
+    const ios = /iPhone|iPad/.test(navigator.userAgent), other = !app && !navigator.standalone && (ios || /Android/.test(navigator.userAgent));
+    view.innerHTML = `${top(esc(invite.name), '<p class="soft">Du bist eingeladen.</p>')}${other ? `<div class="note"><b>${ios ? 'Hast du Skeet auf dem Home-Bildschirm?' : 'Hast du die Android-App von Skeet?'}</b><p>Dann kopiere den Link. Öffne ${ios ? 'Skeet dort' : 'die App'}, tippe auf der Karte auf das Gruppen-Symbol und füge ihn ein.</p><div class="row"><button class="btn" data-act="gcopy">Link kopieren</button></div></div>` : ''}
       ${g ? `<p class="note warn">Du bist in „${esc(g.name)}“. Beim Beitreten verlässt du diese Gruppe.</p>` : ''}${nameField()}<div class="row"><button class="btn main" data-act="gjoin">Beitreten</button></div>${PRIVACY}`; return;
   }
   if (!g) {
@@ -124,7 +124,7 @@ export function groupView(key, name) {
       <h2>Du hast eine Einladung?</h2><label class="field">Einladungslink<input id="glink" inputmode="url" autocomplete="off"></label><div class="row"><button class="btn" data-act="gpaste">Link öffnen</button></div>${PRIVACY}`; return;
   }
   view.innerHTML = `${top(esc(g.name))}<div class="row" style="margin-top:12px"><button class="btn main" data-act="ginvite">Einladen</button><button class="btn" data-act="gall">Alle zeigen</button></div><div id="g-live"></div>
-    <h2>Dein Standort</h2><label class="opt"><span>Der Gruppe zeigen<br><span class="small soft">Nur während einer Aufnahme</span></span><input type="checkbox" id="gshare" ${g.share ? 'checked' : ''}></label><p class="small soft">Skeet sendet nur, solange es offen ist oder in der Tasche läuft. Bei gesperrtem Handy bleibt der letzte Standort stehen.</p>
+    <h2>Dein Standort</h2><label class="opt"><span>Der Gruppe zeigen<br><span class="small soft">Nur während einer Aufnahme</span></span><input type="checkbox" id="gshare" ${g.share ? 'checked' : ''}></label><p class="small soft">${app ? 'Skeet sendet auch bei gesperrtem Handy.' : 'Skeet sendet nur, solange es offen ist oder in der Tasche läuft. Bei gesperrtem Handy bleibt der letzte Standort stehen.'}</p>
     <div class="row"><button class="btn text" data-act="gleave">Gruppe verlassen</button></div>`;
   draw(); sync();
 }
@@ -170,7 +170,9 @@ document.addEventListener('change', e => { if (e.target.id !== 'gshare' || !g) r
 /** Nach dem Aufbau der Karte aufrufen. */
 export function init() {
   if (!ready) return;
-  setInterval(() => { if (!g) return; if (rec.on || dirty) publish(); sync(); draw(); }, 15000);
+  let sent = 0;
+  const beat = () => { if (g && Date.now() - sent > 14000) { sent = Date.now(); if (rec.on || dirty) publish(); sync(); draw(); } };
+  setInterval(beat, 15000); addEventListener('skeettick', beat);
   document.addEventListener('visibilitychange', sync);
   addEventListener('online', () => { hush(); if (dirty) publish(); sync(); });
   draw(); if (g) { digest(); publish(); sync(); }

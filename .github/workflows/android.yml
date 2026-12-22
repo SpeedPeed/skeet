@@ -1,0 +1,44 @@
+name: Android
+on:
+  push: { paths: ['android/**', 'js/rec.js', 'test/android.mjs', '.github/workflows/android.yml'] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' }
+      - run: gradle -p android assembleDebug lintDebug --console=plain
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 34, target: google_apis, arch: x86_64, profile: pixel_6, disable-animations: true, emulator-options: '-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim', script: node test/android.mjs }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: bilder, path: shots, retention-days: 7 }
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' }
+      - env: { KEY: '${{ secrets.SKEET_KEYSTORE }}', SKEET_KEY_PASS: '${{ secrets.SKEET_KEY_PASS }}', SKEET_KEYSTORE: '${{ runner.temp }}/skeet.p12' }
+        run: |
+          echo "$KEY" | base64 -d > "$SKEET_KEYSTORE"
+          gradle -p android assembleRelease --console=plain
+          rm "$SKEET_KEYSTORE"
+          cp android/app/build/outputs/apk/release/app-release.apk Skeet.apk
+          $ANDROID_HOME/build-tools/35.0.0/apksigner verify --print-certs Skeet.apk
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "android-${{ github.run_number }}" Skeet.apk --title "Skeet für Android 1.${{ github.run_number }}" --notes "Skeet.apk auf dem Handy herunterladen und öffnen. Nimmt auch bei gesperrtem Handy auf." --target "$GITHUB_SHA"

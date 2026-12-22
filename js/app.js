@@ -4,7 +4,7 @@ import { rate, dayValues } from './snow.js';
 import { analyse, toGpx, fromGpx, metres } from './track.js';
 import { rec, start, resume, halt, onRec } from './rec.js';
 import * as S from './store.js';
-import { $, view, dlg, esc, num, date, clock, dur, icon, closeLink, GRIP, localDay, toast, dayName, seg, offlineNote, failNote, openDlg, dHead, DIFF, cover, bounds, give, shareText, ui, seasonStart } from './ui.js';
+import { $, view, dlg, esc, num, date, clock, dur, icon, closeLink, GRIP, localDay, toast, dayName, seg, offlineNote, failNote, openDlg, dHead, DIFF, cover, bounds, give, shareText, ui, seasonStart, app } from './ui.js';
 import { prepareBest, bestPistes, loadReport } from './slopes.js';
 import * as T from './touren.js';
 import * as G from './group.js';
@@ -178,7 +178,7 @@ async function shareImage() {
 /* ---------- Aufnahme ---------- */
 function liveView() {
   if (!rec.on) return location.replace('#karte');
-  view.innerHTML = `<p class="state" id="l-state"></p><div class="speed"><span id="l-v">0</span><small>km/h</small></div><div id="l-tour"></div><div id="l-note"></div><div id="l-nums"></div><div class="grow" id="l-ridge"></div><div class="bar"><button class="btn main" data-act="pocket">In die Tasche</button><button class="btn" data-act="stop">Beenden</button></div>`;
+  view.innerHTML = `<p class="state" id="l-state"></p><div class="speed"><span id="l-v">0</span><small>km/h</small></div><div id="l-tour"></div><div id="l-note"></div><div id="l-nums"></div><div class="grow" id="l-ridge"></div><div class="bar">${app ? '' : '<button class="btn main" data-act="pocket">In die Tasche</button>'}<button class="btn" data-act="stop">Beenden</button></div>`;
   drawLive(true);
 }
 let lastFull = 0, lastRun = '';
@@ -199,13 +199,15 @@ function drawLive(force) {
   }
   $('#l-state').textContent = p && old ? 'Warte auf GPS' : lastRun;
   $('#l-v').textContent = old ? '–' : num((p[4] != null && p[4] >= 0 ? p[4] : drawLive.v) * 3.6);
-  const n = rec.error ? `<p class="note warn">${esc(rec.error)}</p>` : rec.gap ? `<p class="note warn">Die Aufnahme stand ${Math.max(1, Math.round(rec.gap / 6e4))} min still, weil der Bildschirm aus war. Nutze „In die Tasche“.</p>` : '<p class="soft small">Sperre das Handy nicht. Tippe auf „In die Tasche“, damit das GPS aktiv bleibt.</p>';
+  const n = rec.error ? `<p class="note warn">${esc(rec.error)}</p>` : rec.gap ? `<p class="note warn">Die Aufnahme stand ${Math.max(1, Math.round(rec.gap / 6e4))} min still, ${app ? 'weil Android Skeet beendet hat.' : 'weil der Bildschirm aus war. Nutze „In die Tasche“.'}</p>` : app ? '<p class="soft small">Du kannst das Handy sperren. Skeet nimmt weiter auf.</p>' : '<p class="soft small">Sperre das Handy nicht. Tippe auf „In die Tasche“, damit das GPS aktiv bleibt.</p>';
   if ($('#l-note').innerHTML !== n) $('#l-note').innerHTML = n;
 }
 onRec(() => drawLive());
 setInterval(() => rec.on && drawLive(), 1000);
 // Warnungen der Tour auch dann, wenn eine andere Ansicht offen ist
-setInterval(() => { if (T.activeTour() && !$('#l-v')) T.tick(analyse(rec.points)); }, 5000);
+let watched = 0;
+const watchTour = () => { if (T.activeTour() && (document.hidden || !$('#l-v')) && Date.now() - watched > 4500) { watched = Date.now(); T.tick(analyse(rec.points)); } };
+setInterval(watchTour, 5000); addEventListener('skeettick', watchTour);
 
 function pocket() {
   const el = $('#pocket'); el.hidden = false; G.sync(); let t, p = 0;
@@ -275,7 +277,10 @@ async function sos() {
 }
 let installEvent;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; });
+const APK = 'https://github.com/SpeedPeed/skeet/releases/latest/download/Skeet.apk';
 function installHint() {
+  if (app) return '';
+  if (/Android/.test(navigator.userAgent)) return `<h2>Skeet für Android</h2><p>Die Android-App nimmt auch bei gesperrtem Handy auf. Skitage aus dem Browser übernimmst du als GPX-Datei.</p><div class="row"><a class="btn" href="${APK}">App herunterladen</a></div>`;
   if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return '';
   const ios = /iPhone|iPad/.test(navigator.userAgent);
   return `<h2>Skeet als App</h2><p>${ios ? 'Tippe in Safari auf Teilen und dann auf „Zum Home-Bildschirm“. So bleiben deine Skitage sicher gespeichert.' : 'Installiere Skeet, damit es ohne Netz startet und deine Skitage gespeichert bleiben.'}</p>${ios ? '' : '<div class="row"><button class="btn" data-act="install">Installieren</button></div>'}`;

@@ -1,0 +1,26 @@
+plugins { id 'com.android.application' version '8.7.3' }
+android {
+    namespace 'io.github.speedpeed.skeet'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'io.github.speedpeed.skeet'
+        minSdk 26
+        targetSdk 34
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
+        versionName "1.${versionCode}"
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        release {
+            def ks = System.getenv('SKEET_KEYSTORE')
+            if (ks) { storeFile file(ks); storeType 'pkcs12'; storePassword System.getenv('SKEET_KEY_PASS'); keyAlias 'skeet'; keyPassword System.getenv('SKEET_KEY_PASS') }
+        }
+    }
+    buildTypes {
+        release { buildConfigField 'String', 'HOME', '"https://speedpeed.github.io/skeet/"'; signingConfig signingConfigs.release }
+        // Der Test lädt Skeet vom Rechner (adb reverse), darum zählt dort der Stand aus dem Repo.
+        debug { buildConfigField 'String', 'HOME', '"http://localhost:5177/?nosw"' }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'androidx.core:core:1.13.1' }

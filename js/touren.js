@@ -154,7 +154,7 @@ let tour = S.pref('tour'), stats = tour && statsFor(tour.p), audio, live = null;
 export const activeTour = () => rec.on ? tour : null;
 document.addEventListener('pointerdown', () => { if (tour && !audio) try { audio = new AudioContext(); } catch { /* ohne Ton */ } audio?.resume?.(); });
 function alarm(text) {
-  toast(text); live = { ...live, text, t: Date.now() }; navigator.vibrate?.([300, 150, 300]);
+  toast(text); live = { ...live, text, t: Date.now() }; if (window.SkeetApp) window.SkeetApp.alarm(text); else navigator.vibrate?.([300, 150, 300]);
   const p = $('#pocket p'); if (p) p.textContent = text;
   if (audio) for (const [f, d] of [[880, 0], [660, 0.25], [880, 0.5]]) { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f; g.gain.value = 0.25; o.connect(g).connect(audio.destination); o.start(audio.currentTime + d); o.stop(audio.currentTime + d + 0.2); }
 }
