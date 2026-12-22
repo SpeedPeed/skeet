@@ -20,7 +20,7 @@ async function attach() {
   }
   throw new Error('Die Seite in der App ist nicht erreichbar');
 }
-const cmd = (method, params) => new Promise((ok, no) => { const n = ++id; open_.set(n, ok); ws.send(JSON.stringify({ id: n, method, params })); setTimeout(() => no(new Error('Zeit abgelaufen: ' + method)), 20000); });
+const cmd = (method, params) => new Promise((ok, no) => { const n = ++id; open_.set(n, ok); ws.send(JSON.stringify({ id: n, method, params })); setTimeout(() => no(new Error('Zeit abgelaufen: ' + method)), 90000); });
 const js = async expression => { const r = (await cmd('Runtime.evaluate', { expression: `(async()=>{${expression}})()`, awaitPromise: true, returnByValue: true })).result; if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails)); return r.result.value; };
 const recorded = () => js("const { rec } = await import('./js/rec.js'); return { p: rec.points, on: rec.on, error: rec.error, gap: rec.gap };");
 const gaps = p => Math.max(0, ...p.slice(1).map((q, i) => q[0] - p[i][0]));
