@@ -41,12 +41,14 @@
   <a href="#karte"><svg><use href="#i-map"/></svg>Karte</a>
   <a href="#schnee"><svg><use href="#i-snow"/></svg>Schnee</a>
   <button id="go" data-act="go"><span>Start</span></button>
-  <a href="#lawine"><svg><use href="#i-av"/></svg>Lawine</a>
+  <a href="#touren"><svg><use href="#i-av"/></svg>Touren</a>
   <a href="#tage"><svg><use href="#i-day"/></svg>Tage</a>
 </nav>
 <dialog id="dlg"></dialog>
+<div id="flight" hidden><b></b><div class="way"><i></i></div><button class="btn" data-act="land">Flug beenden</button></div>
 <div id="pocket" hidden></div>
 <div id="toast" role="status"></div>
 <input type="file" id="gpx" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden>
+<input type="file" id="gpxroute" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden>
 </body>
 </html>

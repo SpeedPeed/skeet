@@ -2,8 +2,8 @@ import { cached } from './store.js';
 import { DANGER } from './map.js';
 
 const LEVEL = { no_snow: 0, no_rating: 0, low: 1, moderate: 2, considerable: 3, high: 4, very_high: 5 };
-const NAME = ['keine Angabe', 'gering', 'mäßig', 'erheblich', 'groß', 'sehr groß'];
-const PROBLEM = { new_snow: 'Neuschnee', wind_slab: 'Triebschnee', persistent_weak_layers: 'Altschnee', wet_snow: 'Nassschnee', gliding_snow: 'Gleitschnee', cornices: 'Wechten', no_distinct_avalanche_problem: 'Kein ausgeprägtes Problem', favourable_situation: 'Günstige Situation' };
+export const NAME = ['keine Angabe', 'gering', 'mäßig', 'erheblich', 'groß', 'sehr groß'];
+export const PROBLEM = { new_snow: 'Neuschnee', wind_slab: 'Triebschnee', persistent_weak_layers: 'Altschnee', wet_snow: 'Nassschnee', gliding_snow: 'Gleitschnee', cornices: 'Wechten', no_distinct_avalanche_problem: 'Kein ausgeprägtes Problem', favourable_situation: 'Günstige Situation' };
 const PERIOD = { earlier: 'Vormittag', later: 'Nachmittag' };
 export const ORIGINAL = 'https://warnung.vorarlberg.at/vtgdb/dist/index.html#//lwd_lagebericht_de.html';
 

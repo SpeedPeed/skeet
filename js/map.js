@@ -1,32 +1,14 @@
 import * as maplibregl from '../vendor/maplibre-gl.mjs';
 import { cached } from './store.js';
+import { DEM, terraTile, sunImage } from './relief.js';
 
-const DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
 export const DANGER = ['#b9c4d2', '#ccff66', '#ffff00', '#ff9900', '#ff0000', '#1d1d1f'];
 export const PISTE = { e: '#1767d2', m: '#d3222a', s: '#1c1c20', f: '#e07b00', u: '#7d8aa0' };
 const SNOW = [[1, [214, 236, 255, 90]], [20, [150, 205, 250, 150]], [50, [80, 160, 240, 170]], [100, [40, 105, 220, 185]], [200, [70, 50, 180, 200]], [350, [110, 20, 140, 215]]];
 const FRESH = [[2, [205, 240, 250, 110]], [10, [120, 205, 240, 160]], [25, [40, 135, 225, 185]], [50, [70, 50, 180, 205]], [80, [110, 20, 140, 220]]];
 const EMPTY = { type: 'FeatureCollection', features: [] };
 
-// Hangneigung aus den Höhenkacheln: gelb ab 30°, orange ab 35°, rot ab 40°
-maplibregl.addProtocol('slope', async ({ url }, abort) => {
-  const [z, x, y] = url.slice(8).split('/').map(Number);
-  const r = await fetch(DEM.replace('{z}', z).replace('{x}', x).replace('{y}', y), { signal: abort.signal });
-  if (!r.ok) throw new Error('Höhenkachel fehlt');
-  const img = await createImageBitmap(await r.blob()), cv = new OffscreenCanvas(256, 256), g = cv.getContext('2d', { willReadFrequently: true });
-  g.drawImage(img, 0, 0);
-  const px = g.getImageData(0, 0, 256, 256), d = px.data, h = new Float32Array(65536);
-  for (let i = 0; i < 65536; i++) h[i] = d[4 * i] * 256 + d[4 * i + 1] + d[4 * i + 2] / 256;
-  const lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + 0.5) / 2 ** z))), m = 40075016 * Math.cos(lat) / 2 ** z / 256;
-  for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) {
-    const l = Math.max(0, i - 1), q = Math.min(255, i + 1), o = Math.max(0, j - 1), u = Math.min(255, j + 1), k = 4 * (j * 256 + i);
-    const deg = Math.atan(Math.hypot((h[j * 256 + q] - h[j * 256 + l]) / (q - l), (h[u * 256 + i] - h[o * 256 + i]) / (u - o)) / m) * 57.2958;
-    const c = deg >= 40 ? [200, 20, 60, 165] : deg >= 35 ? [240, 110, 0, 155] : deg >= 30 ? [250, 205, 0, 150] : [0, 0, 0, 0];
-    d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = c[3];
-  }
-  g.putImageData(px, 0, 0);
-  return { data: await (await cv.convertToBlob()).arrayBuffer() };
-});
+maplibregl.addProtocol('terra', terraTile);
 
 const text = (size, extra = {}) => ({ 'text-field': ['coalesce', ['get', 'name:de'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': size, 'text-max-width': 8, ...extra });
 const halo = { 'text-color': '#22314c', 'text-halo-color': '#ffffffdd', 'text-halo-width': 1.4 };
@@ -35,15 +17,18 @@ const kind = (k, ...more) => ['all', ['==', ['get', 'k'], k], ...more];
 const width = (a, b) => ['interpolate', ['exponential', 1.6], ['zoom'], 10, a, 16, b];
 const diff = ['match', ['get', 'd'], 'e', PISTE.e, 'm', PISTE.m, 's', PISTE.s, 'f', PISTE.f, PISTE.u];
 
+const terra = (mode, minzoom) => ({ type: 'raster', tiles: [`terra://${mode}/{z}/{x}/{y}?0`], tileSize: 256, minzoom, maxzoom: 13 });
+const over = id => ({ id, type: 'raster', source: id, layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.8, 'raster-fade-duration': 0 } });
+
 const style = {
   version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
   sources: {
     ofm: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
     dem: { type: 'raster-dem', tiles: [DEM], encoding: 'terrarium', tileSize: 256, maxzoom: 13, attribution: 'Gelände: Mapzen, data.gv.at' },
     shade: { type: 'raster-dem', tiles: [DEM], encoding: 'terrarium', tileSize: 256, maxzoom: 13 },
-    slope: { type: 'raster', tiles: ['slope://{z}/{x}/{y}'], tileSize: 256, minzoom: 10, maxzoom: 13 },
+    slope: terra('slope', 10), danger: terra('danger', 10), best: terra('best', 9),
     ski: { type: 'geojson', data: 'data/ski.geojson' }, regions: { type: 'geojson', data: 'data/regions.geojson', promoteId: 'id' },
-    resorts: { type: 'geojson', data: EMPTY }, stations: { type: 'geojson', data: EMPTY }, track: { type: 'geojson', data: EMPTY }, me: { type: 'geojson', data: EMPTY },
+    resorts: { type: 'geojson', data: EMPTY }, stations: { type: 'geojson', data: EMPTY }, track: { type: 'geojson', data: EMPTY }, me: { type: 'geojson', data: EMPTY }, route: { type: 'geojson', data: EMPTY }, pins: { type: 'geojson', data: EMPTY },
   },
   layers: [
     { id: 'bg', type: 'background', paint: { 'background-color': '#f7f9fc' } },
@@ -54,7 +39,7 @@ const style = {
     ofm('water', 'fill', 'water', { paint: { 'fill-color': '#a9cbe8' } }),
     ofm('river', 'line', 'waterway', { minzoom: 10, paint: { 'line-color': '#a9cbe8', 'line-width': width(0.5, 3) } }),
     { id: 'snow', type: 'raster', source: 'snow', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.8, 'raster-fade-duration': 0 } },
-    { id: 'slope', type: 'raster', source: 'slope', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.75 } },
+    over('slope'), over('danger'), over('best'), over('sun'),
     { id: 'region-fill', type: 'fill', source: 'regions', layout: { visibility: 'none' }, paint: { 'fill-color': '#b9c4d2', 'fill-opacity': 0.55 } },
     { id: 'region-line', type: 'line', source: 'regions', layout: { visibility: 'none' }, paint: { 'line-color': '#14213a', 'line-width': 1 } },
     ofm('border', 'line', 'boundary', { filter: ['==', ['get', 'admin_level'], 2], paint: { 'line-color': '#8b97ab', 'line-width': 1.2, 'line-dasharray': [4, 2] } }),
@@ -70,16 +55,19 @@ const style = {
     { id: 'piste-free', type: 'line', source: 'ski', filter: kind('piste', ['==', ['get', 'd'], 'f']), paint: { 'line-color': PISTE.f, 'line-width': width(1.1, 4), 'line-dasharray': [2, 1.4] } },
     { id: 'tour', type: 'line', source: 'ski', filter: kind('tour'), minzoom: 10, layout: { 'line-join': 'round' }, paint: { 'line-color': '#00796b', 'line-width': width(1.6, 5), 'line-dasharray': [2.5, 1.2] } },
     { id: 'lift', type: 'line', source: 'ski', filter: kind('lift'), minzoom: 10, paint: { 'line-color': '#14213a', 'line-width': width(0.8, 2.6) } },
+    { id: 'route-case', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 9 } },
+    { id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'c'], 'line-width': 5 } },
     { id: 'track-case', type: 'line', source: 'track', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 7 } },
     { id: 'track', type: 'line', source: 'track', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': 4, 'line-color': ['case', ['==', ['get', 'v'], -1], '#6b7c98', ['interpolate', ['linear'], ['get', 'v'], 0, '#ffa6d2', 0.5, '#d6127c', 1, '#4a0646']] } },
     { id: 'piste-name', type: 'symbol', source: 'ski', minzoom: 13, filter: ['in', ['get', 'k'], ['literal', ['piste', 'tour', 'lift']]], layout: { 'symbol-placement': 'line', 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Bold'], 'text-size': 11 }, paint: { 'text-color': ['match', ['get', 'k'], 'tour', '#00594f', 'lift', '#14213a', diff], 'text-halo-color': '#fff', 'text-halo-width': 1.6 } },
     { id: 'hut', type: 'circle', source: 'ski', filter: kind('hut'), minzoom: 11, paint: { 'circle-radius': 4.5, 'circle-color': '#8a5a2b', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } },
     { id: 'hut-name', type: 'symbol', source: 'ski', filter: kind('hut'), minzoom: 13, layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-offset': [0, 0.8], 'text-anchor': 'top' }, paint: { ...halo, 'text-color': '#6d441c' } },
-    ofm('peak', 'symbol', 'mountain_peak', { minzoom: 11, layout: text(11, { 'text-field': ['concat', ['coalesce', ['get', 'name:de'], ['get', 'name'], ''], '\n', ['to-string', ['get', 'ele']], ' m'] }), paint: halo }),
+    ofm('peak', 'symbol', 'mountain_peak', { minzoom: 11, filter: ['all', ['has', 'name'], ['has', 'ele']], layout: text(11, { 'text-field': ['concat', ['coalesce', ['get', 'name:de'], ['get', 'name'], ''], '\n', ['to-string', ['get', 'ele']], ' m'] }), paint: halo }),
     ofm('place', 'symbol', 'place', { filter: ['in', ['get', 'class'], ['literal', ['city', 'town', 'village']]], layout: text(['interpolate', ['linear'], ['zoom'], 8, 11, 14, 15]), paint: halo }),
     { id: 'station', type: 'symbol', source: 'stations', layout: { visibility: 'none', 'text-field': ['get', 'hs'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-allow-overlap': true }, paint: { 'text-color': '#14213a', 'text-halo-color': '#fff', 'text-halo-width': 2.5 } },
     { id: 'resort-dot', type: 'circle', source: 'resorts', maxzoom: 12.5, paint: { 'circle-radius': 7, 'circle-color': '#14213a', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } },
     { id: 'resort', type: 'symbol', source: 'resorts', maxzoom: 12.5, layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-offset': [0, 0.9], 'text-anchor': 'top', 'symbol-sort-key': ['-', 0, ['get', 'lifts']] }, paint: { 'text-color': '#14213a', 'text-halo-color': '#fff', 'text-halo-width': 2 } },
+    { id: 'pin', type: 'circle', source: 'pins', paint: { 'circle-radius': ['case', ['get', 'big'], 9, 5], 'circle-color': '#fff', 'circle-stroke-color': '#14213a', 'circle-stroke-width': ['case', ['get', 'big'], 5, 2.5] } },
     { id: 'me-ring', type: 'circle', source: 'me', paint: { 'circle-radius': 16, 'circle-color': '#d6127c', 'circle-opacity': 0.2 } },
     { id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 7, 'circle-color': '#d6127c', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 } },
   ],
@@ -87,7 +75,7 @@ const style = {
 const BLANK = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 const BOX = [9.5, 46.8, 10.4, 47.65]; // W, S, O, N der Schnee-Ebene
 const corners = [[BOX[0], BOX[3]], [BOX[2], BOX[3]], [BOX[2], BOX[1]], [BOX[0], BOX[1]]];
-style.sources.snow = { type: 'image', url: BLANK, coordinates: corners };
+style.sources.snow = { type: 'image', url: BLANK, coordinates: corners }; style.sources.sun = { type: 'image', url: BLANK, coordinates: corners };
 
 export let map;
 let ready, painted;
@@ -115,7 +103,7 @@ const show = (ids, on) => ids.forEach(id => map.setLayoutProperty(id, 'visibilit
 export async function setLayers(o, avalanche) {
   await ready;
   show(['snow', 'station'], !avalanche && (o.over === 'depth' || o.over === 'fresh'));
-  show(['slope'], !avalanche && o.over === 'slope');
+  for (const id of ['slope', 'danger', 'best', 'sun']) show([id], !avalanche && o.over === id);
   show(['region-fill', 'region-line'], avalanche);
   show(['piste', 'piste-case', 'piste-area', 'piste-free', 'lift'], o.piste && !avalanche);
   show(['tour'], o.tour); show(['nordic'], o.nordic && !avalanche); show(['hut', 'hut-name'], o.hut);
@@ -127,6 +115,7 @@ export async function colourRegions(levels, selected) {
   map.setPaintProperty('region-fill', 'fill-color', pairs.length ? ['match', ['get', 'id'], ...pairs, DANGER[0]] : DANGER[0]);
   map.setPaintProperty('region-line', 'line-width', ['case', ['==', ['get', 'id'], selected || ''], 4, 1]);
 }
+export async function hideMe() { await ready; map.getSource('me').setData(EMPTY); }
 export async function setMe(lon, lat) { await ready; map.getSource('me').setData({ type: 'Point', coordinates: [lon, lat] }); }
 
 /** Spur nach Tempo gefärbt, Lifte grau. bis zu ca. 4000 Teilstücke. */
@@ -141,6 +130,26 @@ export async function showTrack(a) {
   }
   map.getSource('track').setData({ type: 'FeatureCollection', features });
 }
+/** Route, nach Hangneigung gefärbt. */
+export const steepColour = d => d >= 40 ? '#c8143c' : d >= 35 ? '#f06e00' : d >= 30 ? '#e0b000' : '#14213a';
+export async function showRoute(p) {
+  await ready; const f = [];
+  for (let i = 1; p && i < p.length; i++) {
+    const c = steepColour(Math.max(p[i - 1][3] ?? 0, p[i][3] ?? 0)), last = f.at(-1);
+    if (last?.properties.c === c) last.geometry.coordinates.push(p[i].slice(0, 2));
+    else f.push({ type: 'Feature', properties: { c }, geometry: { type: 'LineString', coordinates: [p[i - 1].slice(0, 2), p[i].slice(0, 2)] } });
+  }
+  map.getSource('route').setData({ type: 'FeatureCollection', features: f });
+}
+export async function showPins(list, big = false) { await ready; map.getSource('pins').setData({ type: 'FeatureCollection', features: list.map(q => ({ type: 'Feature', properties: { big }, geometry: { type: 'Point', coordinates: q.slice(0, 2) } })) }); }
+let stamp = 0;
+/** Rechnet die Ebene neu, wenn sich Bericht oder Schneedaten geändert haben. */
+export async function refresh(mode) { await ready; map.getSource(mode).setTiles([`terra://${mode}/{z}/{x}/{y}?${++stamp}`]); }
+export async function paintSun(ms) {
+  await ready; const c = map.getCenter(), s = await sunImage([c.lng, c.lat], map.getZoom(), ms);
+  map.getSource('sun').updateImage(s); return s;
+}
+
 /** Zeigt einen Ausschnitt. cover = Anteil des Bildschirms, den ein Blatt unten verdeckt. */
 export async function frame([w, s, e, n], cover = 0, flat = false) {
   await ready;
@@ -169,9 +178,10 @@ export function depthAt(g, [lon, lat]) {
   for (const c of g.cells) { const d = Math.hypot((c[0] - lon) * 75.6, (c[1] - lat) * 111.2); if (d < best) { best = d; v = c[2]; } }
   return v;
 }
-export async function paintSnow(what) {
-  const g = await snowGrid(); await ready; await painted;
-  const W = 180, H = 252, val = new Float32Array(W * H), wt = new Float32Array(W * H), col = what === 'fresh' ? 3 : 2, ramp = what === 'fresh' ? FRESH : SNOW;
+const W = 180, H = 252;
+/** Glattes Raster aus den 1-km-Zellen. col 2 = Schneehöhe, 3 = Neuschnee. NaN = keine Daten. */
+function field(g, col) {
+  const val = new Float32Array(W * H), wt = new Float32Array(W * H);
   for (const c of g.cells) {
     const x = (c[0] - BOX[0]) / (BOX[2] - BOX[0]) * W, y = (BOX[3] - c[1]) / (BOX[3] - BOX[1]) * H;
     for (let j = Math.floor(y) - 4; j <= y + 4; j++) for (let i = Math.floor(x) - 4; i <= x + 4; i++) {
@@ -179,10 +189,23 @@ export async function paintSnow(what) {
       const w = Math.exp(-((i + 0.5 - x) ** 2 + (j + 0.5 - y) ** 2) / 3); val[j * W + i] += w * c[col]; wt[j * W + i] += w;
     }
   }
+  return val.map((v, i) => wt[i] < 0.3 ? NaN : v / wt[i]);
+}
+/** Liefert eine Funktion (lon, lat) => Schneehöhe in cm oder null. */
+export function snowAt(g) {
+  const f = field(g, 2);
+  return (lon, lat) => {
+    const x = (lon - BOX[0]) / (BOX[2] - BOX[0]) * W - 0.5, y = (BOX[3] - lat) / (BOX[3] - BOX[1]) * H - 0.5, i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, k = j * W + i;
+    if (i < 0 || j < 0 || i >= W - 1 || j >= H - 1) return null;
+    const d = (f[k] * (1 - u) + f[k + 1] * u) * (1 - v) + (f[k + W] * (1 - u) + f[k + W + 1] * u) * v; return Number.isNaN(d) ? null : d;
+  };
+}
+export async function paintSnow(what) {
+  const g = await snowGrid(); await ready; await painted;
+  const f = field(g, what === 'fresh' ? 3 : 2), ramp = what === 'fresh' ? FRESH : SNOW;
   const cv = Object.assign(document.createElement('canvas'), { width: W, height: H }), ctx = cv.getContext('2d'), img = ctx.createImageData(W, H);
   for (let i = 0; i < W * H; i++) {
-    if (wt[i] < 0.3) continue;
-    const v = val[i] / wt[i]; if (v < ramp[0][0]) continue;
+    const v = f[i]; if (!(v >= ramp[0][0])) continue;
     let k = 1; while (k < ramp.length - 1 && v > ramp[k][0]) k++;
     const [a, p] = ramp[k - 1], [b, q] = ramp[k], t = Math.min(1, (v - a) / (b - a));
     for (let c = 0; c < 4; c++) img.data[4 * i + c] = p[c] + (q[c] - p[c]) * t;

@@ -5,6 +5,6 @@
   "scripts": {
     "test": "node --test test/*.test.js && node tools/stamp.mjs --check",
     "stamp": "node tools/stamp.mjs",
-    "data": "node tools/build-data.mjs"
+    "data": "node tools/build-data.mjs && node tools/build-terrain.mjs"
   }
 }

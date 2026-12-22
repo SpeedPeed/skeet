@@ -1,6 +1,6 @@
-const VERSION = '09f2204fdf'; // setzt tools/stamp.mjs
+const VERSION = '71a2f4ade1'; // setzt tools/stamp.mjs
 const SHELL = ['./', 'app.css', 'manifest.webmanifest', 'fonts/schibsted.woff2', 'icons/180.png', 'icons/192.png', 'icons/512.png', 'vendor/maplibre-gl.css', 'vendor/maplibre-gl.mjs', 'vendor/maplibre-gl-worker.mjs',
-  'js/app.js', 'js/av.js', 'js/map.js', 'js/rec.js', 'js/snow.js', 'js/store.js', 'js/track.js', 'data/ski.geojson', 'data/resorts.json', 'data/regions.geojson'];
+  'js/app.js', 'js/av.js', 'js/extras.js', 'js/map.js', 'js/rec.js', 'js/relief.js', 'js/slopes.js', 'js/snow.js', 'js/store.js', 'js/terrain.js', 'js/touren.js', 'js/track.js', 'js/ui.js', 'data/ski.geojson', 'data/resorts.json', 'data/regions.geojson', 'data/tours.json', 'data/pistes.json'];
 const TILES = ['tiles.openfreemap.org', 's3.amazonaws.com'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open('skeet-' + VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));

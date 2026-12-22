@@ -1,7 +1,7 @@
 // Erzeugt data/ski.geojson, data/resorts.json und data/regions.geojson.
 // Aufruf: node tools/build-data.mjs [osm.json]   (ohne Datei wird Overpass abgefragt)
 import { readFileSync, writeFileSync } from 'node:fs';
-import { inflateSync } from 'node:zlib';
+import { get, elevations } from './dem.mjs';
 
 const BBOX = '46.83,9.5,47.62,10.35';
 const QUERY = `[out:json][timeout:80];(way["piste:type"~"downhill|skitour|nordic|sled"](${BBOX});way["aerialway"](${BBOX});relation["piste:type"~"downhill|skitour"](${BBOX});nwr["tourism"="alpine_hut"]["name"](${BBOX}););out geom;`;
@@ -50,13 +50,6 @@ const OPENS = { schetteregg: '2026-12-24', bielerhoehe: '2026-12-25', bezau: '20
 // Kleine Gebiete ohne festen Betrieb: vor der Fahrt prüfen
 const VARIES = ['raggal', 'kraehenberg', 'hagenberg', 'hochhaederich', 'hochlitten', 'bazora', 'gurtis', 'boedele', 'buch', 'groellerkopf', 'heumoeser', 'furx'];
 
-const get = async (url, opt, as = 'json') => {
-  for (let i = 0; i < 5; i++) {
-    try { const r = await fetch(url, opt); if (r.ok) return await r[as](); } catch { /* neuer Versuch */ }
-    await new Promise(f => setTimeout(f, 500 * 2 ** i));
-  }
-  throw new Error('Abruf fehlgeschlagen: ' + url.slice(0, 80));
-};
 const km = (a, b) => Math.hypot((a[1] - b[1]) * 111.2, (a[0] - b[0]) * 75.6);
 const r5 = n => Math.round(n * 1e5) / 1e5;
 const line = g => g.map(p => [r5(p.lon), r5(p.lat)]);
@@ -72,38 +65,6 @@ function simplify(pts, tol = 0.003) { // Douglas-Peucker, Toleranz in km
   }
   return max < tol ? [a, b] : [...simplify(pts.slice(0, at + 1), tol).slice(0, -1), ...simplify(pts.slice(at), tol)];
 }
-// Höhen aus den Terrarium-Kacheln (dieselbe Quelle wie das 3D-Gelände der App)
-const Z = 12, tiles = new Map();
-function decodePng(buf) { // nur 8-Bit RGB/RGBA ohne Interlacing
-  const idat = []; let w, h, ch;
-  for (let p = 8; p < buf.length;) {
-    const len = buf.readUInt32BE(p), type = buf.toString('latin1', p + 4, p + 8), d = buf.subarray(p + 8, p + 8 + len);
-    if (type === 'IHDR') { w = d.readUInt32BE(0); h = d.readUInt32BE(4); ch = { 2: 3, 6: 4 }[d[9]]; if (d[8] !== 8 || !ch || d[12]) throw new Error('PNG-Format nicht unterstützt'); }
-    if (type === 'IDAT') idat.push(d);
-    p += 12 + len;
-  }
-  const raw = inflateSync(Buffer.concat(idat)), n = w * ch, out = new Uint8Array(n * h);
-  for (let y = 0; y < h; y++) for (let x = 0, f = raw[y * (n + 1)]; x < n; x++) {
-    const A = x >= ch ? out[y * n + x - ch] : 0, B = y ? out[(y - 1) * n + x] : 0, C = x >= ch && y ? out[(y - 1) * n + x - ch] : 0, q = A + B - C;
-    const pa = Math.abs(q - A), pb = Math.abs(q - B), pc = Math.abs(q - C);
-    out[y * n + x] = raw[y * (n + 1) + 1 + x] + [0, A, B, (A + B) >> 1, pa <= pb && pa <= pc ? A : pb <= pc ? B : C][f];
-  }
-  return (x, y) => { const i = (y * w + x) * ch; return out[i] * 256 + out[i + 1] + out[i + 2] / 256 - 32768; };
-}
-async function elevations(points) {
-  const pos = points.map(([lon, lat]) => {
-    const n = 2 ** Z, x = (lon + 180) / 360 * n, y = (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * n;
-    return { k: `${Z}/${Math.floor(x)}/${Math.floor(y)}`, px: Math.floor(x % 1 * 256), py: Math.floor(y % 1 * 256) };
-  });
-  const need = [...new Set(pos.map(p => p.k))].filter(k => !tiles.has(k));
-  await Promise.all(Array.from({ length: 8 }, async () => {
-    for (let k; (k = need.pop());) {
-      tiles.set(k, decodePng(Buffer.from(await get(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${k}.png`, {}, 'arrayBuffer'))));
-    }
-  }));
-  return pos.map(p => tiles.get(p.k)(p.px, p.py));
-}
-
 const osm = process.argv[2] ? JSON.parse(readFileSync(process.argv[2], 'utf8'))
   : await get('https://overpass-api.de/api/interpreter', { method: 'POST', headers: { 'User-Agent': 'ski-app-build' }, body: new URLSearchParams({ data: QUERY }) });
 
