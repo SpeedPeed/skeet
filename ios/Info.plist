@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>io.github.speedpeed.skeet</string>
+  <key>CFBundleName</key><string>Skeet</string>
+  <key>CFBundleExecutable</key><string>Skeet</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleDevelopmentRegion</key><string>de</string>
+  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
+  <key>CFBundleIcons</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>Icon60x60</string></array></dict></dict>
+  <key>MinimumOSVersion</key><string>15.0</string>
+  <key>LSRequiresIPhoneOS</key><true/>
+  <key>UIDeviceFamily</key><array><integer>1</integer></array>
+  <key>UILaunchScreen</key><dict/>
+  <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>
+  <key>UIUserInterfaceStyle</key><string>Light</string>
+  <key>UIApplicationSceneManifest</key><dict>
+    <key>UIApplicationSupportsMultipleScenes</key><false/>
+    <key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>
+      <key>UISceneConfigurationName</key><string>Skeet</string>
+      <key>UISceneDelegateClassName</key><string>Scene</string>
+    </dict></array></dict>
+  </dict>
+  <key>UIBackgroundModes</key><array><string>location</string></array>
+  <key>NSLocationWhenInUseUsageDescription</key><string>Skeet zeichnet deinen Skitag auf und zeigt dich auf der Karte. Das geht auch bei gesperrtem iPhone.</string>
+  <key>NSPhotoLibraryAddUsageDescription</key><string>Skeet sichert Bilder, wenn du das beim Teilen auswählst.</string>
+  <key>WKAppBoundDomains</key><array><string>speedpeed.github.io</string></array>
+</dict></plist>

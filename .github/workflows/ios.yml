@@ -1,0 +1,46 @@
+name: iPhone
+on:
+  push: { paths: ['ios/**', 'js/rec.js', 'test/ios.mjs', '.github/workflows/ios.yml'] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: IPA bauen
+        run: |
+          ios/build.sh iphoneos build/Payload
+          (cd build && zip -qry ../Skeet.ipa Payload)
+          unzip -l Skeet.ipa
+      - name: Test-Apps bauen
+        run: |
+          for d in test live; do ios/build.sh iphonesimulator build/$d -D TEST; plutil -insert NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' build/$d/Skeet.app/Info.plist; plutil -replace CFBundleSupportedPlatforms -json '["iPhoneSimulator"]' build/$d/Skeet.app/Info.plist; done
+          plutil -remove WKAppBoundDomains build/test/Skeet.app/Info.plist
+          for d in test live; do codesign -s - --force build/$d/Skeet.app; done
+      - name: Simulator starten
+        run: |
+          ID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))] | last | .udid')
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID"
+      - run: node test/ios.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: bilder-iphone, path: shots, retention-days: 7 }
+      - uses: actions/upload-artifact@v4
+        with: { name: Skeet-iPhone, path: Skeet.ipa, retention-days: 30 }
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: Skeet-iPhone }
+      # Fester Name für einen festen Link. --latest=false, weil der Link zur Android-App auf „latest“ zeigt.
+      - env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+        run: |
+          gh release view ios >/dev/null 2>&1 || gh release create ios --latest=false --title "Skeet für iPhone" --notes "Anleitung: https://github.com/SpeedPeed/skeet#iphone-app" --target "$GITHUB_SHA"
+          gh release upload ios Skeet.ipa --clobber

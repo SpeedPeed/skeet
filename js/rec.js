@@ -1,7 +1,7 @@
 import { appendLive, livePoints, clearLive, pref } from './store.js';
 
 export const rec = { on: false, points: [], error: null, waiting: true };
-const app = window.SkeetApp; // nur in der Android-App: GPS-Dienst, der auch bei gesperrtem Handy läuft
+const app = window.SkeetApp; // nur in der App für Android und iPhone: GPS-Dienst, der auch bei gesperrtem Handy läuft
 let from = 0, buf = [], watch, wake, timer, notify = () => {}, hiddenAt = 0;
 export const onRec = fn => { notify = fn; };
 
@@ -30,7 +30,7 @@ function fail(e) {
 function pull() {
   if (!rec.on) return;
   for (let r; (r = JSON.parse(app.read(from))).p.length; from = r.to) for (const p of r.p) if (p[5] <= 100 && p[0] > (rec.points.at(-1)?.[0] ?? 0)) { rec.points.push(p); rec.waiting = false; }
-  rec.error = { erlaubnis: 'Skeet braucht den genauen Standort. Erlaube ihn in den Android-Einstellungen und starte die Aufnahme neu.', gps: 'Der Standort ist ausgeschaltet. Schalte ihn in den Schnelleinstellungen ein.', voll: 'Der Speicher ist voll. Beende die Aufnahme, um sie zu sichern.', start: 'Android hat die Aufnahme nicht gestartet. Beende sie und starte neu.' }[app.problem()] || null;
+  rec.error = { erlaubnis: 'Skeet braucht den genauen Standort. Erlaube ihn in den Einstellungen des Handys und starte die Aufnahme neu.', gps: 'Der Standort ist ausgeschaltet. Schalte ihn in den Einstellungen des Handys ein.', voll: 'Der Speicher ist voll. Beende die Aufnahme, um sie zu sichern.', start: 'Das Handy hat die Aufnahme nicht gestartet. Beende sie und starte neu.' }[app.problem()] || null;
   notify();
 }
 if (app) { addEventListener('skeettick', pull); document.addEventListener('visibilitychange', () => document.hidden || pull()); }

@@ -199,7 +199,7 @@ function drawLive(force) {
   }
   $('#l-state').textContent = p && old ? 'Warte auf GPS' : lastRun;
   $('#l-v').textContent = old ? '–' : num((p[4] != null && p[4] >= 0 ? p[4] : drawLive.v) * 3.6);
-  const n = rec.error ? `<p class="note warn">${esc(rec.error)}</p>` : rec.gap ? `<p class="note warn">Die Aufnahme stand ${Math.max(1, Math.round(rec.gap / 6e4))} min still, ${app ? 'weil Android Skeet beendet hat.' : 'weil der Bildschirm aus war. Nutze „In die Tasche“.'}</p>` : app ? '<p class="soft small">Du kannst das Handy sperren. Skeet nimmt weiter auf.</p>' : '<p class="soft small">Sperre das Handy nicht. Tippe auf „In die Tasche“, damit das GPS aktiv bleibt.</p>';
+  const n = rec.error ? `<p class="note warn">${esc(rec.error)}</p>` : rec.gap ? `<p class="note warn">Die Aufnahme stand ${Math.max(1, Math.round(rec.gap / 6e4))} min still, ${app ? 'weil das Handy Skeet beendet hat.' : 'weil der Bildschirm aus war. Nutze „In die Tasche“.'}</p>` : app ? '<p class="soft small">Du kannst das Handy sperren. Skeet nimmt weiter auf.</p>' : '<p class="soft small">Sperre das Handy nicht. Tippe auf „In die Tasche“, damit das GPS aktiv bleibt.</p>';
   if ($('#l-note').innerHTML !== n) $('#l-note').innerHTML = n;
 }
 onRec(() => drawLive());
@@ -281,9 +281,9 @@ const APK = 'https://github.com/SpeedPeed/skeet/releases/latest/download/Skeet.a
 function installHint() {
   if (app) return '';
   if (/Android/.test(navigator.userAgent)) return `<h2>Skeet für Android</h2><p>Die Android-App nimmt auch bei gesperrtem Handy auf. Skitage aus dem Browser übernimmst du als GPX-Datei.</p><div class="row"><a class="btn" href="${APK}">App herunterladen</a></div>`;
-  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return '';
-  const ios = /iPhone|iPad/.test(navigator.userAgent);
-  return `<h2>Skeet als App</h2><p>${ios ? 'Tippe in Safari auf Teilen und dann auf „Zum Home-Bildschirm“. So bleiben deine Skitage sicher gespeichert.' : 'Installiere Skeet, damit es ohne Netz startet und deine Skitage gespeichert bleiben.'}</p>${ios ? '' : '<div class="row"><button class="btn" data-act="install">Installieren</button></div>'}`;
+  const ios = /iPhone|iPad/.test(navigator.userAgent), own = ios ? '<h2>Skeet für iPhone</h2><p>Die iPhone-App nimmt auch bei gesperrtem Handy auf. Du richtest sie einmal am Computer ein und erneuerst sie alle 7 Tage. Skitage aus dem Browser übernimmst du als GPX-Datei.</p><div class="row"><a class="btn" href="https://github.com/SpeedPeed/skeet#iphone-app" target="_blank" rel="noopener">Anleitung öffnen</a></div>' : '';
+  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return own;
+  return own + `<h2>Skeet als App</h2><p>${ios ? 'Tippe in Safari auf Teilen und dann auf „Zum Home-Bildschirm“. So bleiben deine Skitage sicher gespeichert.' : 'Installiere Skeet, damit es ohne Netz startet und deine Skitage gespeichert bleiben.'}</p>${ios ? '' : '<div class="row"><button class="btn" data-act="install">Installieren</button></div>'}`;
 }
 
 /* ---------- Karte antippen ---------- */

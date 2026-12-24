@@ -116,7 +116,7 @@ export function groupView(key, name) {
   if (invite && invite.key === g?.key) return location.replace('#gruppe');
   if (invite) {
     const ios = /iPhone|iPad/.test(navigator.userAgent), other = !app && !navigator.standalone && (ios || /Android/.test(navigator.userAgent));
-    view.innerHTML = `${top(esc(invite.name), '<p class="soft">Du bist eingeladen.</p>')}${other ? `<div class="note"><b>${ios ? 'Hast du Skeet auf dem Home-Bildschirm?' : 'Hast du die Android-App von Skeet?'}</b><p>Dann kopiere den Link. Öffne ${ios ? 'Skeet dort' : 'die App'}, tippe auf der Karte auf das Gruppen-Symbol und füge ihn ein.</p><div class="row"><button class="btn" data-act="gcopy">Link kopieren</button></div></div>` : ''}
+    view.innerHTML = `${top(esc(invite.name), '<p class="soft">Du bist eingeladen.</p>')}${other ? `<div class="note"><b>${ios ? 'Hast du Skeet als App oder auf dem Home-Bildschirm?' : 'Hast du die Android-App von Skeet?'}</b><p>Dann kopiere den Link. Öffne ${ios ? 'Skeet dort' : 'die App'}, tippe auf der Karte auf das Gruppen-Symbol und füge ihn ein.</p><div class="row"><button class="btn" data-act="gcopy">Link kopieren</button></div></div>` : ''}
       ${g ? `<p class="note warn">Du bist in „${esc(g.name)}“. Beim Beitreten verlässt du diese Gruppe.</p>` : ''}${nameField()}<div class="row"><button class="btn main" data-act="gjoin">Beitreten</button></div>${PRIVACY}`; return;
   }
   if (!g) {

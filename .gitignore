@@ -4,3 +4,5 @@ android/.gradle/
 android/**/build/
 shots/
 *.p12
+build/
+*.ipa

@@ -26,7 +26,7 @@ export const cover = () => innerWidth < 760 ? 0.56 : 0;
 export const bounds = (p, x = 1) => p.reduce((b, q) => [Math.min(b[0], q[x]), Math.min(b[1], q[x + 1]), Math.max(b[2], q[x]), Math.max(b[3], q[x + 1])], [180, 90, -180, -90]);
 export const base = () => location.origin + location.pathname;
 
-export const app = window.SkeetApp; // Android-App
+export const app = window.SkeetApp; // App für Android und iPhone
 export async function give(file) {
   if (app) { const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); }); if (!app.shareFile(file.name, file.type, url.split(',')[1])) toast('Die Datei ließ sich nicht speichern.'); return; }
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) { try { return await navigator.share({ files: [file] }); } catch (e) { if (e.name === 'AbortError') return; } }
