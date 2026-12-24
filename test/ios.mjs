@@ -24,7 +24,7 @@ async function js(code) {
   for (let i = 0; i < 60; i++) { const r = await send("return window.testErgebnis || 'offen'"); if (r !== 'offen') { const { v, e } = JSON.parse(r); if (e) throw new Error(e); return v; } await wait(500); }
   throw new Error('Kein Ergebnis: ' + code);
 }
-const until = async what => { for (let i = 0; i < 40; i++) { if (await js(`return !!(${what})`).catch(() => false)) return; await wait(1000); } shot('wartet'); throw new Error('Nicht erreicht: ' + what + ' ' + await js('return location.hash + " " + document.body.innerText.slice(0, 400)')); };
+const until = async what => { for (let i = 0; i < 40; i++) { if (await js(`return !!(${what})`).catch(() => false)) return; await wait(1000); } shot('wartet'); throw new Error('Nicht erreicht: ' + what + ' ' + await js('return location.hash + " " + document.body.innerText.slice(0, 400)').catch(e => e.message)); };
 const launch = home => execFileSync('xcrun', ['simctl', 'launch', '--terminate-running-process', 'booted', PKG], { env: { ...process.env, SIMCTL_CHILD_SKEET_HOME: home } });
 const recorded = () => js("const { rec } = await import('./js/rec.js'); return { p: rec.points, on: rec.on, error: rec.error, gap: rec.gap };");
 const gaps = p => Math.max(0, ...p.slice(1).map((q, i) => q[0] - p[i][0]));
@@ -63,9 +63,10 @@ try {
   } else {
   /* Echte Seite mit der echten Info.plist: Brücke und Offline-Speicher */
   sim('install', 'booted', 'build/live/Skeet.app'); sim('privacy', 'booted', 'grant', 'location', PKG);
-  launch('https://speedpeed.github.io/skeet/'); await until("document.querySelector('#go') && navigator.serviceWorker.controller"); shot('6-echte-seite');
-  const e = await js("return { app: window.SkeetApp.running(), sw: !!(await navigator.serviceWorker?.ready)?.active, files: (await (await caches.open((await caches.keys()).find(k => /^skeet-[0-9a-f]{10}$/.test(k)))).keys()).length }");
-  check(e.app === false && e.sw && e.files > 20, 'Echte Seite: Brücke und Offline-Speicher', JSON.stringify(e));
+  launch('https://speedpeed.github.io/skeet/');
+  // Alles in einer Abfrage: Die 3D-Karte bringt die Grafik des Simulators nach kurzer Zeit zum Absturz.
+  await until("document.querySelector('#go') && window.SkeetApp.running() === false && navigator.serviceWorker.controller && (await (await caches.open((await caches.keys()).find(k => /^skeet-[0-9a-f]{10}$/.test(k)))).keys()).length > 20");
+  check(true, 'Echte Seite: Brücke und Offline-Speicher');
   }
 } catch (e) { check(false, 'Abbruch', e.stack); shot('fehler'); }
 servers.forEach(s => s.kill()); hub.close(); console.log(failed ? `${failed} Fehler` : 'Alles bestanden'); process.exit(failed ? 1 : 0);

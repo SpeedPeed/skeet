@@ -4,17 +4,6 @@ on:
   workflow_dispatch:
 permissions: { contents: read }
 jobs:
-  build:
-    runs-on: macos-15
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - run: |
-          ios/build.sh iphoneos build/Payload
-          (cd build && zip -qry ../Skeet.ipa Payload)
-          unzip -l Skeet.ipa
-      - uses: actions/upload-artifact@v4
-        with: { name: Skeet-iPhone, path: Skeet.ipa, retention-days: 30 }
   test:
     # test = Stand aus dem Repo auf localhost, live = echte Seite mit der echten Info.plist
     strategy: { fail-fast: false, matrix: { art: [test, live] } }
@@ -36,12 +25,21 @@ jobs:
           codesign -s - --force build/$ART/Skeet.app
           xcrun simctl bootstatus "$ID" >/dev/null
       - run: node test/ios.mjs $ART
+      - name: Skeet.ipa bauen
+        if: matrix.art == 'test'
+        run: |
+          ios/build.sh iphoneos build/Payload
+          (cd build && zip -qry ../Skeet.ipa Payload)
+          unzip -l Skeet.ipa
+      - uses: actions/upload-artifact@v4
+        if: matrix.art == 'test'
+        with: { name: Skeet-iPhone, path: Skeet.ipa, retention-days: 30 }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'bilder-iphone-${{ matrix.art }}', path: shots, retention-days: 7 }
   release:
     if: github.ref == 'refs/heads/main'
-    needs: [build, test]
+    needs: test
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
