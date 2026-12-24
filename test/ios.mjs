@@ -14,10 +14,16 @@ const hub = createServer(async (q, r) => {
   if (q.method === 'POST') { let b = ''; for await (const c of q) b += c; r.end(); const j = job; job = null; return j?.done(b); }
   r.end(job && !job.sent ? (job.sent = true, job.code) : '');
 }).listen(5179);
-const js = code => new Promise((ok, no) => {
+const send = code => new Promise((ok, no) => {
   const t = setTimeout(() => { job = null; no(new Error('Zeit abgelaufen: ' + code)); }, 60000);
-  job = { code: `return JSON.stringify(await (async () => { ${code} })() ?? null)`, done: b => { clearTimeout(t); if (b.startsWith('FEHLER')) no(new Error(b)); else ok(JSON.parse(b)); } };
+  job = { code, done: b => { clearTimeout(t); if (b.startsWith('FEHLER')) no(new Error(b)); else ok(b); } };
 });
+// Die Seite legt das Ergebnis ab und der Test fragt nach. So kommen auch Fehler der Seite lesbar an.
+async function js(code) {
+  await send(`window.testErgebnis = ''; (async () => { ${code} })().then(v => { testErgebnis = JSON.stringify({ v }); }, e => { testErgebnis = JSON.stringify({ e: e + ' ' + e?.stack }); }); return 'ok'`);
+  for (let i = 0; i < 60; i++) { const r = await send("return window.testErgebnis || 'offen'"); if (r !== 'offen') { const { v, e } = JSON.parse(r); if (e) throw new Error(e); return v; } await wait(500); }
+  throw new Error('Kein Ergebnis: ' + code);
+}
 const launch = home => execFileSync('xcrun', ['simctl', 'launch', '--terminate-running-process', 'booted', PKG], { env: { ...process.env, SIMCTL_CHILD_SKEET_HOME: home } });
 const recorded = () => js("const { rec } = await import('./js/rec.js'); return { p: rec.points, on: rec.on, error: rec.error, gap: rec.gap };");
 const gaps = p => Math.max(0, ...p.slice(1).map((q, i) => q[0] - p[i][0]));
