@@ -1,4 +1,4 @@
-// Prüft die iPhone-App im Simulator: Aufnahme im Hintergrund, Gruppe, Neustart, Speichern, echte Seite ohne Netz. Aufruf in .github/workflows/ios.yml
+// Prüft die iPhone-App im Simulator: Aufnahme im Hintergrund, Gruppe, Neustart, Speichern, echte Seite ohne Netz. Aufruf mit test oder live in .github/workflows/ios.yml
 import { execFileSync, spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { mkdirSync } from 'node:fs';
@@ -24,7 +24,7 @@ async function js(code) {
   for (let i = 0; i < 60; i++) { const r = await send("return window.testErgebnis || 'offen'"); if (r !== 'offen') { const { v, e } = JSON.parse(r); if (e) throw new Error(e); return v; } await wait(500); }
   throw new Error('Kein Ergebnis: ' + code);
 }
-const until = async what => { for (let i = 0; i < 60; i++) { if (await js(`return !!(${what})`)) return; await wait(1000); } shot('wartet'); throw new Error('Nicht erreicht: ' + what + ' ' + await js('return location.hash + " " + document.body.innerText.slice(0, 400)')); };
+const until = async what => { for (let i = 0; i < 40; i++) { if (await js(`return !!(${what})`).catch(() => false)) return; await wait(1000); } shot('wartet'); throw new Error('Nicht erreicht: ' + what + ' ' + await js('return location.hash + " " + document.body.innerText.slice(0, 400)')); };
 const launch = home => execFileSync('xcrun', ['simctl', 'launch', '--terminate-running-process', 'booted', PKG], { env: { ...process.env, SIMCTL_CHILD_SKEET_HOME: home } });
 const recorded = () => js("const { rec } = await import('./js/rec.js'); return { p: rec.points, on: rec.on, error: rec.error, gap: rec.gap };");
 const gaps = p => Math.max(0, ...p.slice(1).map((q, i) => q[0] - p[i][0]));
@@ -32,9 +32,10 @@ const KEY = newKey(), crew = await open(KEY);
 const sent = async () => { const all = await (await fetch(`http://localhost:5178/g/${crew.gid}.json`)).json() || {}, [m] = Object.keys(all); return m && { t: all[m].t, ...await unseal(crew.aes, m, all[m].d) }; };
 
 try {
+  if (process.argv[2] === 'test') {
   sim('install', 'booted', 'build/test/Skeet.app'); sim('privacy', 'booted', 'grant', 'location', PKG);
   sim('location', 'booted', 'start', '--speed=12', '--interval=1', '47.0350,9.9900', '46.9500,10.0000');
-  launch('http://localhost:5177/?nosw'); await until('document.querySelector("#map canvas") && document.querySelector("#go")'); await wait(15000); shot('1-start');
+  launch('http://localhost:5177/?nosw'); await until('document.querySelector("#go")'); await wait(3000); shot('1-start');
   console.log(await js('return JSON.stringify({ laden: Math.round(performance.now()), text: document.body.innerText.slice(0, 200), hash: location.hash, groesse: [innerWidth, innerHeight] })'));
   check(await js('return !!window.SkeetApp && !!document.querySelector("#go")'), 'Skeet läuft in der App');
   await js(`location.hash='#gruppe/${KEY}/Test'; `); await until('document.querySelector("#gname")');
@@ -59,10 +60,12 @@ try {
   check(d.n === 1 && d.hash.startsWith('#tag/') && !d.on, 'Skitag gespeichert, GPS beendet', JSON.stringify(d)); check((await sent()).p === null, 'Die Gruppe sieht keinen Standort mehr');
   await js("document.querySelector('[data-act=export]').click()"); await wait(3000); shot('5-teilen');
 
+  } else {
   /* Echte Seite mit der echten Info.plist: Brücke und Offline-Speicher */
-  sim('uninstall', 'booted', PKG); sim('install', 'booted', 'build/live/Skeet.app'); sim('privacy', 'booted', 'grant', 'location', PKG);
-  launch('https://speedpeed.github.io/skeet/'); await wait(25000); shot('6-echte-seite');
+  sim('install', 'booted', 'build/live/Skeet.app'); sim('privacy', 'booted', 'grant', 'location', PKG);
+  launch('https://speedpeed.github.io/skeet/'); await until("document.querySelector('#go') && navigator.serviceWorker.controller"); shot('6-echte-seite');
   const e = await js("return { app: window.SkeetApp.running(), sw: !!(await navigator.serviceWorker?.ready)?.active, files: (await (await caches.open((await caches.keys()).find(k => /^skeet-[0-9a-f]{10}$/.test(k)))).keys()).length }");
   check(e.app === false && e.sw && e.files > 20, 'Echte Seite: Brücke und Offline-Speicher', JSON.stringify(e));
+  }
 } catch (e) { check(false, 'Abbruch', e.stack); shot('fehler'); }
 servers.forEach(s => s.kill()); hub.close(); console.log(failed ? `${failed} Fehler` : 'Alles bestanden'); process.exit(failed ? 1 : 0);

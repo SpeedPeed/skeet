@@ -4,36 +4,44 @@ on:
   workflow_dispatch:
 permissions: { contents: read }
 jobs:
-  test:
+  build:
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          ios/build.sh iphoneos build/Payload
+          (cd build && zip -qry ../Skeet.ipa Payload)
+          unzip -l Skeet.ipa
+      - uses: actions/upload-artifact@v4
+        with: { name: Skeet-iPhone, path: Skeet.ipa, retention-days: 30 }
+  test:
+    # test = Stand aus dem Repo auf localhost, live = echte Seite mit der echten Info.plist
+    strategy: { fail-fast: false, matrix: { art: [test, live] } }
+    env: { ART: '${{ matrix.art }}' }
+    runs-on: macos-15
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - name: IPA bauen
-        run: |
-          ios/build.sh iphoneos build/Payload
-          (cd build && zip -qry ../Skeet.ipa Payload)
-          unzip -l Skeet.ipa
-      - name: Test-Apps bauen
-        run: |
-          for d in test live; do ios/build.sh iphonesimulator build/$d -D TEST; plutil -insert NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' build/$d/Skeet.app/Info.plist; plutil -replace CFBundleSupportedPlatforms -json '["iPhoneSimulator"]' build/$d/Skeet.app/Info.plist; done
-          plutil -remove WKAppBoundDomains build/test/Skeet.app/Info.plist
-          for d in test live; do codesign -s - --force build/$d/Skeet.app; done
-      - name: Simulator starten
+      - name: Simulator starten und Test-App bauen
         run: |
           ID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))] | last | .udid')
-          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID"
-      - run: node test/ios.mjs
+          xcrun simctl boot "$ID"
+          ios/build.sh iphonesimulator build/$ART -D TEST; P=build/$ART/Skeet.app/Info.plist
+          plutil -insert NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' $P
+          plutil -replace CFBundleSupportedPlatforms -json '["iPhoneSimulator"]' $P
+          [ $ART = live ] || { plutil -remove WKAppBoundDomains $P; cp test/fake-map.mjs vendor/maplibre-gl.mjs; }
+          codesign -s - --force build/$ART/Skeet.app
+          xcrun simctl bootstatus "$ID" >/dev/null
+      - run: node test/ios.mjs $ART
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: bilder-iphone, path: shots, retention-days: 7 }
-      - uses: actions/upload-artifact@v4
-        with: { name: Skeet-iPhone, path: Skeet.ipa, retention-days: 30 }
+        with: { name: 'bilder-iphone-${{ matrix.art }}', path: shots, retention-days: 7 }
   release:
     if: github.ref == 'refs/heads/main'
-    needs: test
+    needs: [build, test]
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
