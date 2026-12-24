@@ -24,6 +24,7 @@ async function js(code) {
   for (let i = 0; i < 60; i++) { const r = await send("return window.testErgebnis || 'offen'"); if (r !== 'offen') { const { v, e } = JSON.parse(r); if (e) throw new Error(e); return v; } await wait(500); }
   throw new Error('Kein Ergebnis: ' + code);
 }
+const until = async what => { for (let i = 0; i < 60; i++) { if (await js(`return !!(${what})`)) return; await wait(1000); } shot('wartet'); throw new Error('Nicht erreicht: ' + what + ' ' + await js('return location.hash + " " + document.body.innerText.slice(0, 400)')); };
 const launch = home => execFileSync('xcrun', ['simctl', 'launch', '--terminate-running-process', 'booted', PKG], { env: { ...process.env, SIMCTL_CHILD_SKEET_HOME: home } });
 const recorded = () => js("const { rec } = await import('./js/rec.js'); return { p: rec.points, on: rec.on, error: rec.error, gap: rec.gap };");
 const gaps = p => Math.max(0, ...p.slice(1).map((q, i) => q[0] - p[i][0]));
@@ -33,9 +34,12 @@ const sent = async () => { const all = await (await fetch(`http://localhost:5178
 try {
   sim('install', 'booted', 'build/test/Skeet.app'); sim('privacy', 'booted', 'grant', 'location', PKG);
   sim('location', 'booted', 'start', '--speed=12', '--interval=1', '47.0350,9.9900', '46.9500,10.0000');
-  launch('http://localhost:5177/?nosw'); await wait(8000); shot('1-start');
+  launch('http://localhost:5177/?nosw'); await until('document.querySelector("#map canvas") && document.querySelector("#go")'); await wait(15000); shot('1-start');
+  console.log(await js('return JSON.stringify({ laden: Math.round(performance.now()), text: document.body.innerText.slice(0, 200), hash: location.hash, groesse: [innerWidth, innerHeight] })'));
   check(await js('return !!window.SkeetApp && !!document.querySelector("#go")'), 'Skeet läuft in der App');
-  await js(`location.hash='#gruppe/${KEY}/Test'; await new Promise(r=>setTimeout(r,1500)); document.querySelector('#gname').value='Handy'; document.querySelector('[data-act=gjoin]').click(); await new Promise(r=>setTimeout(r,2500)); document.querySelector('#go').click();`);
+  await js(`location.hash='#gruppe/${KEY}/Test'; `); await until('document.querySelector("#gname")');
+  await js("document.querySelector('#gname').value='Handy'; document.querySelector('[data-act=gjoin]').click();"); await until('location.hash === "#gruppe"'); await wait(2000); shot('1b-gruppe');
+  check(!!await sent(), 'Gruppe beigetreten'); await js("document.querySelector('#go').click()");
   await wait(12000); shot('2-aufnahme');
   const a = await recorded(); check(a.on && a.p.length > 5 && !a.error, 'Aufnahme läuft', `${a.p.length} Punkte ${a.error || ''}`);
 
@@ -47,7 +51,7 @@ try {
   check(back.length > 60 && gaps(back) < 5000, 'Aufnahme im Hintergrund ohne Lücke', `${back.length} Punkte in ${Math.round((t1 - t0) / 1000)} s, größte Lücke ${gaps(back)} ms`);
   await js("window.SkeetApp.alarm('Testwarnung')");
 
-  launch('http://localhost:5177/?nosw'); await wait(9000);
+  launch('http://localhost:5177/?nosw'); await wait(3000); await until('document.querySelector("#go")'); await wait(9000);
   const c = await recorded(); check(c.on && c.p.length > b.p.length && c.p[0][0] === b.p[0][0], 'Nach einem Neustart der App ist alles da', `${c.p.length} Punkte`);
 
   await js("location.hash='#live'; await new Promise(r=>setTimeout(r,1500)); document.querySelector('[data-act=stop]').click(); document.querySelector('[data-act=finish]').click();"); await wait(4000); shot('4-tag');

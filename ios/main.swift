@@ -45,7 +45,9 @@ final class Tracker: NSObject, CLLocationManagerDelegate {
         gps.showsBackgroundLocationIndicator = true
         gps.startUpdatingLocation()
         running = true
+        #if !TEST // im Test verdeckt die Frage die Bilder
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        #endif
     }
     func stop() {
         wanted = false; running = false
